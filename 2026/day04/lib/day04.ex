@@ -19,14 +19,8 @@ defmodule Day04 do
         length(acc)
 
       false ->
-        case pats do
-          [?? | pats] ->
-            chars = ~c"roygbv"
-            search(pats, full_pat, result_size, [chars | acc])
-
-          [char | pats] ->
-            search(pats, full_pat, result_size, [char | acc])
-        end
+        [char | pats] = pats
+        search(pats, full_pat, result_size, [char | acc])
     end
   end
 
@@ -44,7 +38,7 @@ defmodule Day04 do
 
   defp do_correctly_printed?(full_pat, prefix, prefix_len, result_size) do
     n = min(result_size, prefix_len)
-    pat = Enum.take(full_pat, n)
+    {pat, full_pat} = Enum.split(full_pat, n)
     current = Enum.take(prefix, n)
 
     case matches(pat, current, []) do
@@ -52,27 +46,22 @@ defmodule Day04 do
         false
 
       prefix ->
-        full_pat = Enum.drop(full_pat, n)
         do_correctly_printed?(full_pat, prefix, prefix_len, result_size - n)
     end
   end
 
   defp matches([], [], acc), do: Enum.reverse(acc)
 
-  defp matches([?? | pat], [[_ | _] = chars | current], acc) do
-    matches(pat, current, [chars | acc])
+  defp matches([?? | pat], [?? | current], acc) do
+    matches(pat, current, [?? | acc])
   end
 
   defp matches([?? | pat], [char | current], acc) do
     matches(pat, current, [char | acc])
   end
 
-  defp matches([char | pat], [[_ | _] = chars | current], acc) do
-    if char in chars do
-      matches(pat, current, [char | acc])
-    else
-      nil
-    end
+  defp matches([char | pat], [?? | current], acc) do
+    matches(pat, current, [char | acc])
   end
 
   defp matches([char | pat], [char | current], acc) do
