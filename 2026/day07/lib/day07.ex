@@ -30,32 +30,19 @@ defmodule Day07 do
   defp add({:const, a}, {:const, b}) do
     {:const, add(a, b)}
   end
+
   defp add({x0, y0}, {x1, y1}), do: {x0 + x1, y0 + y1}
   defp neg({x, y}), do: {-x, -y}
 
   def part2(input) do
-    input = input
-    |> parse()
-    |> Enum.sort
+    input =
+      input
+      |> parse()
+      |> Enum.sort()
 
     input = fixpoint(&simplify/1, input)
-    :io.format("~p\n", [input])
-
-    input
-    |> Enum.flat_map(fn {var, expr} ->
-      [
-        {var, expr}
-        | case expr do
-#            {:+, a, {:const, b}} ->
-#              [{a, {:+, var, {:const, neg(b)}}}]
-
-            _ ->
-              []
-          end
-      ]
-    end)
-    |> Enum.group_by(&elem(&1, 0))
     |> Enum.sort
+    :io.format("~p\n", [input])
   end
 
   defp fixpoint(f, input) do
@@ -66,44 +53,78 @@ defmodule Day07 do
   end
 
   defp simplify(input) do
-    groups = input
-    |> Enum.group_by(&elem(&1, 0))
+    groups =
+      input
+      |> Enum.group_by(&elem(&1, 0))
 
-    sub = groups
-    |> Enum.flat_map(fn {_, list} ->
-      case list do
-        [{_, {:+, var1, const}}, {_, {:+, var2, const}}] ->
-          if Map.has_key?(groups, var1) do
-            [{var1, var2}]
-          else
-            [{var2, var1}]
-          end
-        _ ->
-          for {_, {:const, _}} = s <- list do
-            s
-          end
-      end
-    end)
-    |> Map.new
+    sub =
+      groups
+      |> Enum.flat_map(fn {_, list} ->
+        list = Enum.sort(list)
+
+        case list do
+          [{_, {:+, var1, const}}, {_, {:+, var2, const}} | _] ->
+            cond do
+              Map.has_key?(groups, var1) and var1 != "X" ->
+                [{var1, var2}]
+
+              Map.has_key?(groups, var2) and var2 != "X" ->
+                [{var2, var1}]
+
+              true ->
+                []
+            end
+
+          _ ->
+            for {_, {:const, _}} = s <- list do
+              s
+            end
+        end
+      end)
+      |> Map.new()
 
     :io.format("~p\n", [Enum.sort(sub)])
 
     input
     |> Enum.reject(fn {var, _} ->
-      Map.has_key?(sub, var)
+      Map.get(sub, var) === var
     end)
     |> Enum.map(fn {var, instr} ->
       case instr do
         {:between, a, b} ->
-          {var, {:between, sub_var(sub, a), sub_var(sub, b)}}
+          a = sub_var(sub, a)
+          b = sub_var(sub, b)
+          case {a, b} do
+            {{:const, c1}, {:const, c2}} ->
+              {x, y} = add(c1, c2)
+              {var, {:const, {div(x, 2), div(y, 2)}}}
+            {_, _} ->
+              {var, {:between, a, b}}
+          end
+
         {:+, a, const} ->
           case sub_var(sub, a) do
             {:const, _} = const ->
               {var, add(const, const)}
+
             a ->
               {var, {:+, a, const}}
           end
+        {:const, _} ->
+          {var, instr}
       end
+    end)
+    |> Enum.flat_map(fn {var, expr} ->
+      [
+        {var, expr}
+        | case expr do
+            {:+, a, {:const, b}} ->
+              [{a, {:+, var, {:const, neg(b)}}}]
+
+            _ ->
+              []
+          end
+      ]
     end)
   end
 
