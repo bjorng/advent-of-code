@@ -1,6 +1,7 @@
 defmodule Day07 do
   def part1(input) do
     instructions = parse(input)
+    |> Map.new
     eval("SHOVEL", instructions)
   end
 
@@ -26,10 +27,39 @@ defmodule Day07 do
   def part2(input) do
     g = parse(input)
     |> Enum.reduce(:graph.new(), &build_graph/2)
+
+    c = :graph.components(g)
+    |> Enum.filter(fn list ->
+      "X" in list
+    end)
+    |> tap(&IO.inspect(length(&1)))
+    |> hd
+    |> Enum.map(fn v ->
+      edges = :graph.out_edges(g, v)
+      |> Enum.map(fn {^v, other, _label} ->
+        other
+      end)
+      label = :graph.vertex(g, v)
+      {v, {label, edges}}
+    end)
+    |> Map.new
+    |> IO.inspect
+
+    :graph.edges(g, "GQJ")
+    |> IO.inspect(label: :xxx)
+
+    :graph.edges(g, 807)
+    |> IO.inspect(label: :xxx)
+
+    :graph.reverse_postorder(g, ["X"])
+    |> Enum.map(fn v ->
+      {v, Map.get(c, v)}
+    end)
+    |> IO.inspect
   end
 
   defp build_graph({var, expr}, g) do
-    g = :graph.add_vertex(g, var, :var)
+    g = :graph.add_vertex(g, var, var)
     {v, g} = build_expr(expr, g)
     :graph.add_edge(g, var, v, :assign)
   end
@@ -37,18 +67,18 @@ defmodule Day07 do
   defp build_expr(expr, g) do
     case expr do
       {:between, a, b} ->
-        {v1, g} = build_expr(a, g)
-        {v2, g} = build_expr(b, g)
         {v, g} = :graph.add_vertex(g)
         g = :graph.add_vertex(g, v, :between)
+        {v1, g} = build_expr(a, g)
+        {v2, g} = build_expr(b, g)
         g = :graph.add_edge(g, v, v1)
         g = :graph.add_edge(g, v, v2)
         {v, g}
       {:from, a, b} ->
-        {v1, g} = build_expr(a, g)
-        {v2, g} = build_expr(b, g)
         {v, g} = :graph.add_vertex(g)
         g = :graph.add_vertex(g, v, :from)
+        {v1, g} = build_expr(a, g)
+        {v2, g} = build_expr(b, g)
         g = :graph.add_edge(g, v, v1)
         g = :graph.add_edge(g, v, v2)
         {v, g}
@@ -61,7 +91,7 @@ defmodule Day07 do
           true ->
             {var, g}
           false ->
-            g = :graph.add_vertex(g, var, :unknown)
+            g = :graph.add_vertex(g, var, var)
             {var, g}
         end
     end
@@ -69,7 +99,7 @@ defmodule Day07 do
 
   defp parse(input) do
     input
-    |> Enum.into(%{}, fn line ->
+    |> Enum.map(fn line ->
       String.split(line, " ", trim: true)
       |> parse_line
     end)
