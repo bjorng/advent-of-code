@@ -15,7 +15,7 @@ defmodule Day07Test do
   end
 
   test "part 2 with my input data" do
-#    assert Day07.part2(input()) == nil
+    assert Day07.part2(input()) == nil
   end
 
   defp example() do
