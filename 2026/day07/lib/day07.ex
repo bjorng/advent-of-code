@@ -9,7 +9,7 @@ defmodule Day07 do
 
   defp parse(input) do
     input
-    |> Enum.map(fn line ->
+    |> Enum.into(%{}, fn line ->
       String.split(line, " ", trim: true)
       |> parse_line
     end)
