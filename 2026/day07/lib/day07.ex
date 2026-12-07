@@ -1,19 +1,17 @@
 defmodule Day07 do
   def part1(input) do
     instructions = parse(input)
-    |> IO.inspect
     eval("SHOVEL", instructions)
   end
 
   defp eval(expr, instructions) do
-    IO.inspect expr
     case expr do
       {:between, lower, upper} ->
         {x1, y1} = eval(lower, instructions)
         {x2, y2} = eval(upper, instructions)
         {div(x1 + x2, 2), div(y1 + y2, 2)}
       {:from, a, b} ->
-        a = eval(expr, instructions)
+        a = eval(a, instructions)
         add(a, b)
       {x, y} when is_integer(x) and is_integer(y) ->
         {x, y}

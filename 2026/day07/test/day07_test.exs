@@ -7,7 +7,7 @@ defmodule Day07Test do
   end
 
   test "part 1 with my input data" do
-#    assert Day07.part1(input()) == nil
+    assert Day07.part1(input()) == {14770, 18422}
   end
 
   test "part 2 with example" do
