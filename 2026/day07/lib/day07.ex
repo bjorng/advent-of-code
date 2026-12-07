@@ -27,18 +27,27 @@ defmodule Day07 do
     end
   end
 
+  defp add({:const, a}, {:const, b}) do
+    {:const, add(a, b)}
+  end
   defp add({x0, y0}, {x1, y1}), do: {x0 + x1, y0 + y1}
   defp neg({x, y}), do: {-x, -y}
 
   def part2(input) do
-    input
+    input = input
     |> parse()
+    |> Enum.sort
+
+    input = fixpoint(&simplify/1, input)
+    :io.format("~p\n", [input])
+
+    input
     |> Enum.flat_map(fn {var, expr} ->
       [
         {var, expr}
         | case expr do
-            {:+, a, {:const, b}} ->
-              [{a, {:+, var, {:const, neg(b)}}}]
+#            {:+, a, {:const, b}} ->
+#              [{a, {:+, var, {:const, neg(b)}}}]
 
             _ ->
               []
@@ -46,9 +55,60 @@ defmodule Day07 do
       ]
     end)
     |> Enum.group_by(&elem(&1, 0))
-    |> IO.inspect()
+    |> Enum.sort
+  end
 
-    nil
+  defp fixpoint(f, input) do
+    case f.(input) do
+      ^input -> input
+      input -> fixpoint(f, input)
+    end
+  end
+
+  defp simplify(input) do
+    groups = input
+    |> Enum.group_by(&elem(&1, 0))
+
+    sub = groups
+    |> Enum.flat_map(fn {_, list} ->
+      case list do
+        [{_, {:+, var1, const}}, {_, {:+, var2, const}}] ->
+          if Map.has_key?(groups, var1) do
+            [{var1, var2}]
+          else
+            [{var2, var1}]
+          end
+        _ ->
+          for {_, {:const, _}} = s <- list do
+            s
+          end
+      end
+    end)
+    |> Map.new
+
+    :io.format("~p\n", [Enum.sort(sub)])
+
+    input
+    |> Enum.reject(fn {var, _} ->
+      Map.has_key?(sub, var)
+    end)
+    |> Enum.map(fn {var, instr} ->
+      case instr do
+        {:between, a, b} ->
+          {var, {:between, sub_var(sub, a), sub_var(sub, b)}}
+        {:+, a, const} ->
+          case sub_var(sub, a) do
+            {:const, _} = const ->
+              {var, add(const, const)}
+            a ->
+              {var, {:+, a, const}}
+          end
+      end
+    end)
+  end
+
+  defp sub_var(sub, var) do
+    Map.get(sub, var, var)
   end
 
   defp parse(input) do
