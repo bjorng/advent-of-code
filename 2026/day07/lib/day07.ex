@@ -40,8 +40,10 @@ defmodule Day07 do
       |> parse()
       |> Enum.sort()
 
-    input = fixpoint(&simplify/1, input)
-    |> Enum.sort
+    input =
+      fixpoint(&simplify/1, input)
+      |> Enum.sort()
+
     :io.format("~p\n", [input])
   end
 
@@ -79,8 +81,19 @@ defmodule Day07 do
             cond do
               b === c and is_binary(d) ->
                 [{d, a}]
+
               b === d and is_binary(c) ->
                 [{c, a}]
+
+              a === c and is_binary(b) ->
+                [{b, d}]
+
+              a === d and is_binary(b) ->
+                [{b, d}]
+
+              a === d and is_binary(c) ->
+                [{c, b}]
+
               true ->
                 []
             end
@@ -93,6 +106,38 @@ defmodule Day07 do
       end)
       |> Map.new()
 
+    sub2 =
+      input
+      |> Enum.group_by(&elem(&1, 1))
+      |> Enum.flat_map(fn {_, list} ->
+        case Enum.map(list, &elem(&1, 0)) do
+          [_] ->
+            []
+
+          [var1, var2 | _] ->
+            cond do
+              Map.has_key?(groups, var1) and var1 != "X" ->
+                [{var1, var2}]
+
+              Map.has_key?(groups, var2) and var2 != "X" ->
+                [{var2, var1}]
+
+              true ->
+                []
+            end
+        end
+    end)
+    |> Map.new()
+
+      input = sub_all(input, sub)
+#      |> tap(&:io.format("++ ~p\n", [length(&1)]))
+
+      input = sub_all(input, sub2)
+#      |> tap(&:io.format("== ~p\n", [length(&1)]))
+
+  end
+
+  defp sub_all(input, sub) do
     input
     |> Enum.reject(fn {var, _} ->
       Map.get(sub, var) === var
@@ -102,10 +147,12 @@ defmodule Day07 do
         {:between, a, b} ->
           a = sub_var(sub, a)
           b = sub_var(sub, b)
+
           case {a, b} do
             {{:const, c1}, {:const, c2}} ->
               {x, y} = add(c1, c2)
               {var, {:const, {div(x, 2), div(y, 2)}}}
+
             {_, _} ->
               [a, b] = Enum.sort([a, b])
               {var, {:between, a, b}}
@@ -119,11 +166,13 @@ defmodule Day07 do
             a ->
               {var, {:+, a, const}}
           end
+
         {:const, _} ->
           {var, instr}
       end
     end)
-    |> Enum.uniq
+    |> Enum.sort
+    |> Enum.dedup()
   end
 
   defp sub_var(sub, var) do
