@@ -75,6 +75,16 @@ defmodule Day07 do
                 []
             end
 
+          [{_, {:between, a, b}}, {_, {:between, c, d}} | _] ->
+            cond do
+              b === c and is_binary(d) ->
+                [{d, a}]
+              b === d and is_binary(c) ->
+                [{c, a}]
+              true ->
+                []
+            end
+
           _ ->
             for {_, {:const, _}} = s <- list do
               s
@@ -82,8 +92,6 @@ defmodule Day07 do
         end
       end)
       |> Map.new()
-
-    :io.format("~p\n", [Enum.sort(sub)])
 
     input
     |> Enum.reject(fn {var, _} ->
@@ -99,6 +107,7 @@ defmodule Day07 do
               {x, y} = add(c1, c2)
               {var, {:const, {div(x, 2), div(y, 2)}}}
             {_, _} ->
+              [a, b] = Enum.sort([a, b])
               {var, {:between, a, b}}
           end
 
@@ -114,18 +123,7 @@ defmodule Day07 do
           {var, instr}
       end
     end)
-    |> Enum.flat_map(fn {var, expr} ->
-      [
-        {var, expr}
-        | case expr do
-            {:+, a, {:const, b}} ->
-              [{a, {:+, var, {:const, neg(b)}}}]
-
-            _ ->
-              []
-          end
-      ]
-    end)
+    |> Enum.uniq
   end
 
   defp sub_var(sub, var) do
