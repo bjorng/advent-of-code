@@ -126,15 +126,16 @@ defmodule Day07 do
                 []
             end
         end
-    end)
-    |> Map.new()
+      end)
+      |> Map.new()
 
-      input = sub_all(input, sub)
-#      |> tap(&:io.format("++ ~p\n", [length(&1)]))
+    :io.format("~p\n", [sub2])
 
-      input = sub_all(input, sub2)
-#      |> tap(&:io.format("== ~p\n", [length(&1)]))
+    input = sub_all(input, sub)
+    #      |> tap(&:io.format("++ ~p\n", [length(&1)]))
 
+    sub_all(input, sub2)
+    #      |> tap(&:io.format("== ~p\n", [length(&1)]))
   end
 
   defp sub_all(input, sub) do
@@ -143,36 +144,49 @@ defmodule Day07 do
       Map.get(sub, var) === var
     end)
     |> Enum.map(fn {var, instr} ->
-      case instr do
-        {:between, a, b} ->
-          a = sub_var(sub, a)
-          b = sub_var(sub, b)
-
-          case {a, b} do
-            {{:const, c1}, {:const, c2}} ->
-              {x, y} = add(c1, c2)
-              {var, {:const, {div(x, 2), div(y, 2)}}}
-
-            {_, _} ->
-              [a, b] = Enum.sort([a, b])
-              {var, {:between, a, b}}
-          end
-
-        {:+, a, const} ->
-          case sub_var(sub, a) do
-            {:const, _} = const ->
-              {var, add(const, const)}
-
-            a ->
-              {var, {:+, a, const}}
-          end
-
-        {:const, _} ->
-          {var, instr}
-      end
+      sub_instr(var, instr, sub)
     end)
-    |> Enum.sort
+    |> Enum.sort()
     |> Enum.dedup()
+  end
+
+  defp sub_instr(var, instr, sub) do
+    case do_sub_instr(var, instr, sub) do
+      {^var, ^instr} ->
+        {var, instr}
+      {var, instr} ->
+        sub_instr(var, instr, sub)
+    end
+  end
+
+  defp do_sub_instr(var, instr, sub) do
+    case instr do
+      {:between, a, b} ->
+        a = sub_var(sub, a)
+        b = sub_var(sub, b)
+
+        case {a, b} do
+          {{:const, c1}, {:const, c2}} ->
+            {x, y} = add(c1, c2)
+            {var, {:const, {div(x, 2), div(y, 2)}}}
+
+          {_, _} ->
+            [a, b] = Enum.sort([a, b])
+            {var, {:between, a, b}}
+        end
+
+      {:+, a, const} ->
+        case sub_var(sub, a) do
+          {:const, _} = const ->
+            {var, add(const, const)}
+
+          a ->
+            {var, {:+, a, const}}
+        end
+
+      {:const, _} ->
+        {var, instr}
+    end
   end
 
   defp sub_var(sub, var) do
