@@ -141,7 +141,7 @@ defmodule Day07 do
   defp sub_all(input, sub) do
     input
     |> Enum.reject(fn {var, _} ->
-      Map.get(sub, var) === var
+      Map.has_key?(sub, var)
     end)
     |> Enum.map(fn {var, instr} ->
       sub_instr(var, instr, sub)
