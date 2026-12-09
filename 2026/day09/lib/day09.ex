@@ -18,6 +18,7 @@ defmodule Day09 do
   end
 
   defp fix(grid) do
+    :io.nl
     case do_fix(grid) do
       ^grid -> grid
       grid -> fix(grid)
@@ -27,6 +28,7 @@ defmodule Day09 do
   defp do_fix(grid) do
     Enum.reduce(Enum.sort(grid), grid, fn {pos, conn}, grid ->
       if conn === 0 do
+        IO.inspect pos, label: :position
         case mend(grid, neighbors(grid, pos)) do
           ^conn -> grid
           conn -> Map.put(grid, pos, conn)
@@ -44,6 +46,9 @@ defmodule Day09 do
       [@obstruction, _, _, @obstruction] -> @down ||| @left
       [_, @obstruction, _, @obstruction] -> @up ||| @left
       [_, @obstruction, @obstruction, _] -> @up ||| @right
+
+      [_, _, left, right] when (left &&& @right) != 0 and (right &&& @left) != 0 ->
+        @left ||| @right
 
       _ ->
         0
