@@ -47,8 +47,17 @@ defmodule Day09 do
       [_, @obstruction, _, @obstruction] -> @up ||| @left
       [_, @obstruction, @obstruction, _] -> @up ||| @right
 
-      [_, _, left, right] when (left &&& @right) != 0 and (right &&& @left) != 0 ->
-        @left ||| @right
+      [up, _, left, _] when (up &&& @down) == 0 and (left &&& @right) == 0 ->
+        @down ||| @right
+
+#      [_, _, left, right] when (left &&& @right) != 0 and (right &&& @left) != 0 ->
+#        @left ||| @right
+
+#      [@obstruction, down, left, _] when (down &&& @up) != 0 and (left &&& @right) != 0 ->
+#        @left ||| @down
+
+#      [up, down, _, _] when (up &&& @down) != 0 and (down &&& @up) != 0 ->
+#        @up ||| @down
 
       _ ->
         0
