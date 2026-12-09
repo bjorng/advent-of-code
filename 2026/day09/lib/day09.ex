@@ -65,7 +65,7 @@ defmodule Day09 do
       end
     end)
     |> then(fn conn ->
-      IO.inspect {{row, col}, conn}
+#      IO.inspect {{row, col}, conn}
       if Map.has_key?(grid_chars(), conn), do: conn, else: @damaged
     end)
   end
