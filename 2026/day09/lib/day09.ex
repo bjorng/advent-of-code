@@ -59,7 +59,12 @@ defmodule Day09 do
       Map.get(grid, {row, col + 1}, @obstruction)
     ]
 
-    obstructions = Enum.count(ns, &(&1 == @obstruction))
+    dirs = [@down, @up, @right, @left]
+
+    obstructions = Enum.count(Enum.zip(ns, dirs),
+      fn {dir, conn} ->
+        (dir &&& conn) == 0
+      end)
 #    IO.inspect({{row, col}, obstructions}, label: :obstructions)
 
     if obstructions == 2 do
@@ -67,7 +72,7 @@ defmodule Day09 do
 
       Enum.zip(ns, dirs)
       |> Enum.reduce(0, fn {conn, dir}, state ->
-        if conn === 0 do
+        if (dir &&& conn) == 0 do
           state ||| dir
         else
           state
