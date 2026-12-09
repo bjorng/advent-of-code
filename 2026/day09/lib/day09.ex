@@ -1,15 +1,15 @@
 defmodule Day09 do
   import Bitwise
 
-  @up    1
-  @down  2
-  @left  4
+  @up 1
+  @down 2
+  @left 4
   @right 8
 
   @damaged 15
 
-  @left_mask (@left ||| @damaged)
-  @right_mask (@right ||| @damaged)
+  @left_mask @left ||| @damaged
+  @right_mask @right ||| @damaged
 
   @obstruction 0
 
@@ -17,15 +17,17 @@ defmodule Day09 do
     grid = parse(input)
     :io.nl()
     :io.nl()
-    print_grid(grid) |> IO.puts
+    print_grid(grid) |> IO.puts()
     grid = fix(grid)
     :io.nl()
+
     print_grid(grid)
-    |> IO.puts
+    |> IO.puts()
   end
 
   defp fix(grid) do
-    :io.nl
+    :io.nl()
+
     case do_fix(grid) do
       ^grid -> grid
       grid -> fix(grid)
@@ -50,24 +52,51 @@ defmodule Day09 do
   end
 
   defp neighbors(grid, {row, col}) do
-    ns = [Map.get(grid, {row - 1, col}, @obstruction),
-          Map.get(grid, {row + 1, col}, @obstruction),
-          Map.get(grid, {row, col - 1}, @obstruction),
-          Map.get(grid, {row, col + 1}, @obstruction)]
-    dirs = [@down, @up, @right, @left]
-    Enum.zip(ns, dirs)
-    |> Enum.reduce(0, fn {conn, mask}, state ->
-      if (conn &&& mask) === 0 do
-        state ||| invert(mask)
-        state ||| mask
-      else
-        state
-      end
-    end)
-    |> then(fn conn ->
-#      IO.inspect {{row, col}, conn}
-      if Map.has_key?(grid_chars(), conn), do: conn, else: @damaged
-    end)
+    ns = [
+      Map.get(grid, {row - 1, col}, @obstruction),
+      Map.get(grid, {row + 1, col}, @obstruction),
+      Map.get(grid, {row, col - 1}, @obstruction),
+      Map.get(grid, {row, col + 1}, @obstruction)
+    ]
+
+    obstructions = Enum.count(ns, &(&1 == @obstruction))
+#    IO.inspect({{row, col}, obstructions}, label: :obstructions)
+
+    if obstructions == 2 do
+      dirs = [@down, @up, @right, @left]
+
+      Enum.zip(ns, dirs)
+      |> Enum.reduce(0, fn {conn, dir}, state ->
+        if conn === 0 do
+          state ||| dir
+        else
+          state
+        end
+      end)
+    else
+      dirs = [@down, @up, @right, @left]
+
+      Enum.zip(ns, dirs)
+      |> Enum.reduce(0, fn {conn, dir}, state ->
+        if conn != @damaged && (conn &&& dir) != 0 do
+          state ||| dir
+        else
+          state
+        end
+      end)
+      |> then(fn conn ->
+        case conn do
+          @obstruction -> @damaged
+          _ ->
+            if Map.has_key?(grid_chars(), conn), do: conn, else: @damaged
+        end
+      end)
+    end
+
+    #    |> then(fn conn ->
+    #      IO.inspect {{row, col}, conn}
+    #      if Map.has_key?(grid_chars(), conn), do: conn, else: @damaged
+    #    end)
   end
 
   defp invert(@up), do: @down
@@ -84,14 +113,16 @@ defmodule Day09 do
   end
 
   defp grid_chars() do
-    %{@obstruction => ?\#,
+    %{
+      @obstruction => ?\#,
       @damaged => ?.,
-      @up ||| @down => ?|,
-      @left ||| @right => ?-,
-      @down ||| @right => ?F,
-      @down ||| @left => ?7,
-      @up ||| @right => ?L,
-      @up ||| @left => ?J}
+      (@up ||| @down) => ?|,
+      (@left ||| @right) => ?-,
+      (@down ||| @right) => ?F,
+      (@down ||| @left) => ?7,
+      (@up ||| @right) => ?L,
+      (@up ||| @left) => ?J
+    }
   end
 
   defp parse_grid(grid) do
@@ -105,38 +136,43 @@ defmodule Day09 do
       end)
     end)
     |> Enum.map(fn {pos, char} ->
-      {pos, case char do
-              ?\# -> @obstruction
-              ?. -> @damaged
-              ?| -> @up ||| @down
-              ?- -> @left ||| @right
-              ?F -> @down ||| @right
-              ?7 -> @down ||| @left
-              ?L -> @up ||| @right
-              ?J -> @up ||| @left
-            end}
+      {pos,
+       case char do
+         ?\# -> @obstruction
+         ?. -> @damaged
+         ?| -> @up ||| @down
+         ?- -> @left ||| @right
+         ?F -> @down ||| @right
+         ?7 -> @down ||| @left
+         ?L -> @up ||| @right
+         ?J -> @up ||| @left
+       end}
     end)
     |> Map.new()
   end
 
   defp print_grid(grid) do
-    {{max_row,_}, _} = Enum.max_by(grid, fn {{row, _}, _} -> row end)
-  {{_, max_col}, _} = Enum.max_by(grid, fn {{_, col}, _} -> col end)
+    {{max_row, _}, _} = Enum.max_by(grid, fn {{row, _}, _} -> row end)
+    {{_, max_col}, _} = Enum.max_by(grid, fn {{_, col}, _} -> col end)
 
-  map = %{@obstruction => ?\#,
-          @damaged => ?.,
-          @up ||| @down => ?|,
-          @left ||| @right => ?-,
-          @down ||| @right => ?F,
-          @down ||| @left => ?7,
-          @up ||| @right => ?L,
-          @up ||| @left => ?J
-         }
+    map = %{
+      @obstruction => ?\#,
+      @damaged => ?.,
+      (@up ||| @down) => ?|,
+      (@left ||| @right) => ?-,
+      (@down ||| @right) => ?F,
+      (@down ||| @left) => ?7,
+      (@up ||| @right) => ?L,
+      (@up ||| @left) => ?J
+    }
 
     for row <- 0..max_row do
-      [for col <- 0..max_col do
-           Map.fetch!(map, Map.fetch!(grid, {row, col}))
-      end | ~c"\n"]
+      [
+        for col <- 0..max_col do
+          Map.fetch!(map, Map.fetch!(grid, {row, col}))
+        end
+        | ~c"\n"
+      ]
     end
   end
 end
