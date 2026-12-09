@@ -3,11 +3,12 @@ defmodule Day09Test do
   doctest Day09
 
   test "part 1 with example" do
-    assert Day09.part1(example()) == nil
+    assert Day09.part1(example()) == 50104
+    assert Day09.part1(example2()) == 1853455
   end
 
   test "part 1 with my input data" do
-    assert Day09.part1(input()) == nil
+#    assert Day09.part1(input()) == nil
   end
 
   test "part 2 with example" do
@@ -20,7 +21,25 @@ defmodule Day09Test do
 
   defp example() do
     """
+    F-7
+    |#|
+    L-J
+    """
+    |> String.split("\n", trim: true)
+  end
 
+  defp example2() do
+    """
+    ..........
+    .|.F..|...
+    ..|....-..
+    ...L.F-..J
+    L...#...-.
+    .....-...|
+    ..7#L..|..
+    |.........
+    ..||..-.-.
+    ..........
     """
     |> String.split("\n", trim: true)
   end
