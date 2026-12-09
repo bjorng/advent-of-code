@@ -131,10 +131,10 @@ defmodule Day07 do
 
     :io.format("~p\n", [sub2])
 
-    input = sub_all(input, sub)
+    input = sub_all(input, sub2)
     #      |> tap(&:io.format("++ ~p\n", [length(&1)]))
 
-    sub_all(input, sub2)
+    sub_all(input, sub)
     #      |> tap(&:io.format("== ~p\n", [length(&1)]))
   end
 
