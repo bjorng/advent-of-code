@@ -6,7 +6,7 @@ defmodule Day09 do
   @left  4
   @right 8
 
-  @damaged 16
+  @damaged 15
 
   @left_mask (@left ||| @damaged)
   @right_mask (@right ||| @damaged)
@@ -15,9 +15,10 @@ defmodule Day09 do
 
   def part1(input) do
     grid = parse(input)
-    grid = fix(grid)
-    IO.inspect @left_mask
     :io.nl()
+    :io.nl()
+    print_grid(grid) |> IO.puts
+    grid = fix(grid)
     :io.nl()
     print_grid(grid)
     |> IO.puts
@@ -34,8 +35,7 @@ defmodule Day09 do
   defp do_fix(grid) do
     Enum.reduce(Enum.sort(grid), grid, fn {pos, conn}, grid ->
       if conn === @damaged do
-        IO.inspect pos, label: :position
-        case mend(grid, neighbors(grid, pos)) do
+        case mend(grid, pos) do
           ^conn -> grid
           conn -> Map.put(grid, pos, conn)
         end
@@ -45,44 +45,35 @@ defmodule Day09 do
     end)
   end
 
-  defp mend(grid, neighbors) do
-    IO.inspect neighbors
-    case neighbors do
-#      [@obstruction, _, @obstruction, _] -> @down ||| @right
-#      [@obstruction, _, _, @obstruction] -> @down ||| @left
-#      [_, @obstruction, _, @obstruction] -> @up ||| @left
-#      [_, @obstruction, @obstruction, _] -> @up ||| @right
-
-      [_, _, left, right] when (left &&& @right_mask) == @right and (right &&& @left_mask) == @left ->
-        @left ||| @right
-
-        [up, _, left, right] when (up &&& @down) == 0 and (left &&& @right) == 0 and
-        (right &&& @right_mask) == 0 ->
-        @down ||| @right
-
-      [up, _, _, right] when (up &&& @down) == 0 and (right &&& @left) == 0 ->
-        @down ||| @left
-
-#      [_, _, left, right] when (left &&& @right) != 0 and (right &&& @left) != 0 ->
-#        @left ||| @right
-
-#      [@obstruction, down, left, _] when (down &&& @up) != 0 and (left &&& @right) != 0 ->
-#        @left ||| @down
-
-#      [up, down, _, _] when (up &&& @down) != 0 and (down &&& @up) != 0 ->
-#        @up ||| @down
-
-      _ ->
-        @damaged
-    end
+  defp mend(grid, pos) do
+    neighbors(grid, pos)
   end
 
   defp neighbors(grid, {row, col}) do
-    [Map.get(grid, {row - 1, col}, @obstruction),
-     Map.get(grid, {row + 1, col}, @obstruction),
-     Map.get(grid, {row, col - 1}, @obstruction),
-     Map.get(grid, {row, col + 1}, @obstruction)]
+    ns = [Map.get(grid, {row - 1, col}, @obstruction),
+          Map.get(grid, {row + 1, col}, @obstruction),
+          Map.get(grid, {row, col - 1}, @obstruction),
+          Map.get(grid, {row, col + 1}, @obstruction)]
+    dirs = [@down, @up, @right, @left]
+    Enum.zip(ns, dirs)
+    |> Enum.reduce(0, fn {conn, mask}, state ->
+      if (conn &&& mask) === 0 do
+        state ||| invert(mask)
+        state ||| mask
+      else
+        state
+      end
+    end)
+    |> then(fn conn ->
+      IO.inspect {{row, col}, conn}
+      if Map.has_key?(grid_chars(), conn), do: conn, else: @damaged
+    end)
   end
+
+  defp invert(@up), do: @down
+  defp invert(@down), do: @up
+  defp invert(@left), do: @right
+  defp invert(@right), do: @left
 
   def part2(input) do
     parse(input)
@@ -90,6 +81,17 @@ defmodule Day09 do
 
   defp parse(input) do
     parse_grid(input)
+  end
+
+  defp grid_chars() do
+    %{@obstruction => ?\#,
+      @damaged => ?.,
+      @up ||| @down => ?|,
+      @left ||| @right => ?-,
+      @down ||| @right => ?F,
+      @down ||| @left => ?7,
+      @up ||| @right => ?L,
+      @up ||| @left => ?J}
   end
 
   defp parse_grid(grid) do
