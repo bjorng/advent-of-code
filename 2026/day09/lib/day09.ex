@@ -8,7 +8,53 @@ defmodule Day09 do
   @obstruction 16
 
   def part1(input) do
-    parse(input)
+    grid = parse(input)
+    grid = fix(grid)
+
+    :io.nl()
+    :io.nl()
+    print_grid(grid)
+    |> IO.puts
+  end
+
+  defp fix(grid) do
+    case do_fix(grid) do
+      ^grid -> grid
+      grid -> fix(grid)
+    end
+  end
+
+  defp do_fix(grid) do
+    Enum.reduce(Enum.sort(grid), grid, fn {pos, conn}, grid ->
+      if conn === 0 do
+        case mend(grid, neighbors(grid, pos)) do
+          ^conn -> grid
+          conn -> Map.put(grid, pos, conn)
+        end
+      else
+        grid
+      end
+    end)
+  end
+
+  defp mend(grid, neighbors) do
+    IO.inspect neighbors
+    case neighbors do
+      [@obstruction, _, @obstruction, _] -> @down ||| @right
+      [@obstruction, _, _, @obstruction] -> @down ||| @left
+      [_, @obstruction, _, @obstruction] -> @up ||| @left
+      [_, @obstruction, @obstruction, _] -> @up ||| @right
+
+      _ ->
+        0
+    end
+  end
+
+  defp neighbors(grid, {row, col}) do
+    [Map.get(grid, {row - 1, col}, @obstruction),
+     Map.get(grid, {row + 1, col}, @obstruction),
+     Map.get(grid, {row, col - 1}, @obstruction),
+     Map.get(grid, {row, col + 1}, @obstruction)]
   end
 
   def part2(input) do
@@ -42,5 +88,26 @@ defmodule Day09 do
             end}
     end)
     |> Map.new()
+  end
+
+  defp print_grid(grid) do
+    {{max_row,_}, _} = Enum.max_by(grid, fn {{row, _}, _} -> row end)
+  {{_, max_col}, _} = Enum.max_by(grid, fn {{_, col}, _} -> col end)
+
+  map = %{@obstruction => ?\#,
+          0 => ?.,
+          @up ||| @down => ?|,
+          @left ||| @right => ?-,
+          @down ||| @right => ?F,
+          @down ||| @left => ?7,
+          @up ||| @right => ?L,
+          @up ||| @left => ?J
+         }
+
+    for row <- 0..max_row do
+      [for col <- 0..max_col do
+           Map.fetch!(map, Map.fetch!(grid, {row, col}))
+      end | ~c"\n"]
+    end
   end
 end
