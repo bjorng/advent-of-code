@@ -5,12 +5,18 @@ defmodule Day09 do
   @down  2
   @left  4
   @right 8
-  @obstruction 16
+
+  @damaged 16
+
+  @left_mask (@left ||| @damaged)
+  @right_mask (@right ||| @damaged)
+
+  @obstruction 0
 
   def part1(input) do
     grid = parse(input)
     grid = fix(grid)
-
+    IO.inspect @left_mask
     :io.nl()
     :io.nl()
     print_grid(grid)
@@ -27,7 +33,7 @@ defmodule Day09 do
 
   defp do_fix(grid) do
     Enum.reduce(Enum.sort(grid), grid, fn {pos, conn}, grid ->
-      if conn === 0 do
+      if conn === @damaged do
         IO.inspect pos, label: :position
         case mend(grid, neighbors(grid, pos)) do
           ^conn -> grid
@@ -42,13 +48,20 @@ defmodule Day09 do
   defp mend(grid, neighbors) do
     IO.inspect neighbors
     case neighbors do
-      [@obstruction, _, @obstruction, _] -> @down ||| @right
-      [@obstruction, _, _, @obstruction] -> @down ||| @left
-      [_, @obstruction, _, @obstruction] -> @up ||| @left
-      [_, @obstruction, @obstruction, _] -> @up ||| @right
+#      [@obstruction, _, @obstruction, _] -> @down ||| @right
+#      [@obstruction, _, _, @obstruction] -> @down ||| @left
+#      [_, @obstruction, _, @obstruction] -> @up ||| @left
+#      [_, @obstruction, @obstruction, _] -> @up ||| @right
 
-      [up, _, left, _] when (up &&& @down) == 0 and (left &&& @right) == 0 ->
+      [_, _, left, right] when (left &&& @right_mask) == @right and (right &&& @left_mask) == @left ->
+        @left ||| @right
+
+        [up, _, left, right] when (up &&& @down) == 0 and (left &&& @right) == 0 and
+        (right &&& @right_mask) == 0 ->
         @down ||| @right
+
+      [up, _, _, right] when (up &&& @down) == 0 and (right &&& @left) == 0 ->
+        @down ||| @left
 
 #      [_, _, left, right] when (left &&& @right) != 0 and (right &&& @left) != 0 ->
 #        @left ||| @right
@@ -60,7 +73,7 @@ defmodule Day09 do
 #        @up ||| @down
 
       _ ->
-        0
+        @damaged
     end
   end
 
@@ -92,7 +105,7 @@ defmodule Day09 do
     |> Enum.map(fn {pos, char} ->
       {pos, case char do
               ?\# -> @obstruction
-              ?. -> 0
+              ?. -> @damaged
               ?| -> @up ||| @down
               ?- -> @left ||| @right
               ?F -> @down ||| @right
@@ -109,7 +122,7 @@ defmodule Day09 do
   {{_, max_col}, _} = Enum.max_by(grid, fn {{_, col}, _} -> col end)
 
   map = %{@obstruction => ?\#,
-          0 => ?.,
+          @damaged => ?.,
           @up ||| @down => ?|,
           @left ||| @right => ?-,
           @down ||| @right => ?F,
