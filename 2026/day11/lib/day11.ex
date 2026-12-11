@@ -89,9 +89,15 @@ defmodule Day11 do
     simplify({:+, :arg, a + b})
   end
 
-  defp simplify({rel_op, {:-, :arg, a}, b})
+  defp simplify({rel_op, {:-, a, :arg}, b})
        when is_integer(a) and is_integer(b) do
-    simplify({rel_op, :arg, a + b})
+    rel_op =
+      case rel_op do
+        :> -> :<
+        :< -> :>
+      end
+
+    simplify({rel_op, :arg, b - a})
   end
 
   defp simplify({rel_op, {:+, :arg, a}, b})
