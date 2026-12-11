@@ -3,6 +3,7 @@ defmodule Day11 do
     prog =
       parse(input)
       |> opt()
+      |> IO.inspect
 
     Enum.reduce(prog, 2026, &eval_one/2)
   end
@@ -11,11 +12,14 @@ defmodule Day11 do
     parse(input)
   end
 
+  defp opt([{:-, a, :acc, true}, {:-, b, :acc, true} | is]) do
+    opt([{:+, :acc, b - a, true} | is])
+  end
   defp opt([{:-, a, :acc, true}, {:+, :acc, b, true} | is]) do
-    [{:-, a + b, :acc, true} | opt(is)]
+    opt([{:-, a + b, :acc, true} | is])
   end
   defp opt([{:+, :acc, a, true}, {:-, b, :acc, true} | is]) do
-    [{:-, b - a, :acc, true} | opt(is)]
+    opt([{:-, b - a, :acc, true} | is])
   end
 
   defp opt([i | is]), do: [i | opt(is)]
