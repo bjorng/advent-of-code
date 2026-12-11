@@ -5,12 +5,12 @@ defmodule Day11 do
     prog =
       parse(input)
       #      |> opt()
-      |> make_tree
+#      |> make_tree
 #      |> tap(&:io.format("~p\n", [&1]))
-      |> simplify_tree
+#      |> simplify_tree
 #      |> tap(&:io.format("~p\n", [&1]))
 
-    eval(prog, 2026)
+    Enum.reduce(prog, 2026, &eval_one/2)
   end
 
   defp eval(:arg, acc), do: acc
@@ -35,31 +35,24 @@ defmodule Day11 do
   def part2(input) do
     prog = parse(input)
     |> opt
+
     Enum.reverse(prog)
     |> blarf(2026)
     |> Enum.sort
     |> Enum.dedup
-    |> IO.inspect
+    |> Enum.filter(&solve(prog, &1) == 2026)
+#    |> IO.inspect
     |> Enum.count
+  end
+
+  defp solve(prog, location) do
+    Enum.reduce(prog, location, &eval_one/2)
   end
 
   defp blarf([], acc), do: [acc]
   defp blarf([{op, a, b, {rel_op, :acc, c}} | instrs], acc) do
-    IO.inspect {rel_op, acc, c, apply(:erlang, rel_op, [acc, c])}
-      case {rel_op, acc, c} do
-        {:<, acc, acc} ->
-          blarf(instrs, acc)
-        {:<, acc, c} when acc < c ->
-          blarf(instrs, acc)
-        {:<, acc, c} when acc > c ->
-          blarf(instrs, acc) ++ blarf([{op, a, b, true} | instrs], acc)
-        {:>, acc, acc} ->
-          blarf(instrs, acc)
-        {:>, acc, c} when acc < c ->
-          blarf(instrs, acc)
-        {:>, acc, c} when acc > c ->
-          blarf(instrs, acc) ++ blarf([{op, a, b, true} | instrs], acc)
-      end
+#    IO.inspect {rel_op, acc, c, apply(:erlang, rel_op, [acc, c])}
+    blarf(instrs, acc) ++ blarf([{op, a, b, true} | instrs], acc)
   end
   defp blarf([{:-, a, :acc, true} | instrs], acc) do
     blarf(instrs, a - acc)
