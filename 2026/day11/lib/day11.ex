@@ -98,6 +98,23 @@ defmodule Day11 do
     end
   end
 
+  defp simplify({rel_op, {:-, a, :arg}, b, true_val, false_val})
+  when is_integer(a) and is_integer(b) do
+    rel_op =
+      case rel_op do
+        :> -> :<
+        :< -> :>
+      end
+
+    simplify({rel_op, :arg, b - a, true_val, false_val})
+  end
+
+  defp simplify({rel_op, {:+, :arg, a}, b, true_val, false_val})
+       when is_integer(a) and is_integer(b) do
+    simplify({rel_op, :arg, b - a, true_val, false_val})
+  end
+
+
   defp simplify({rel_op, a, b, true_val, false_val}) do
     {rel_op, a, b, true_val, false_val}
   end
@@ -122,22 +139,6 @@ defmodule Day11 do
   defp simplify({:<, :arg, a, {:>, :arg, b, c, d}, false_val})
        when is_integer(a) and is_integer(b) and a < b do
     simplify({:<, :arg, a, d, false_val})
-  end
-
-  defp simplify({rel_op, {:-, a, :arg}, b, true_val, false_val})
-       when is_integer(a) and is_integer(b) do
-    rel_op =
-      case rel_op do
-        :> -> :<
-        :< -> :>
-      end
-
-    simplify({rel_op, :arg, b - a, true_val, false_val})
-  end
-
-  defp simplify({rel_op, {:+, :arg, a}, b, true_val, false_val})
-       when is_integer(a) and is_integer(b) do
-    simplify({rel_op, :arg, b - a, true_val, false_val})
   end
 
   defp simplify({rel_op, a, b, true_val, false_val}) do
