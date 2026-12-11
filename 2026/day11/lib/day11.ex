@@ -11,6 +11,9 @@ defmodule Day11 do
     prog =
       parse(input)
       |> opt
+      |> tap(&:io.format("~p\n", [&1]))
+
+    Process.put(:prog, prog)
 
     Enum.reverse(prog)
     |> rev_solve(2026)
@@ -24,7 +27,15 @@ defmodule Day11 do
     Enum.reduce(prog, location, &eval_one/2)
   end
 
-  defp rev_solve([], acc), do: [acc]
+  defp rev_solve([], acc) do
+    prog = Process.get(:prog)
+    case solve(prog, acc) do
+      2026 -> [acc]
+      other ->
+#        IO.puts "#{acc} -> #{other}\n"
+      []
+    end
+  end
 
   defp rev_solve([{:-, a, :acc, true} | instrs], acc) do
     prev_acc = a - acc
