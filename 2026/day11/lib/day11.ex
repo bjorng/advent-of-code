@@ -11,7 +11,6 @@ defmodule Day11 do
     prog =
       parse(input)
       |> opt
-      |> tap(&:io.format("~p\n", [&1]))
 
     Process.put(:prog, prog)
 
@@ -19,7 +18,6 @@ defmodule Day11 do
     |> rev_solve(2026)
     |> Enum.sort()
     |> Enum.dedup()
-    |> Enum.filter(&(solve(prog, &1) == 2026))
     |> Enum.count()
   end
 
@@ -29,21 +27,20 @@ defmodule Day11 do
 
   defp rev_solve([], acc) do
     prog = Process.get(:prog)
+
     case solve(prog, acc) do
       2026 -> [acc]
-      other ->
-#        IO.puts "#{acc} -> #{other}\n"
-      []
+      _ -> []
     end
   end
 
-  defp rev_solve([{:-, a, :acc, true} | instrs], acc) do
+  defp rev_solve([{true, {:-, a, :acc}} | instrs], acc) do
     prev_acc = a - acc
 
     rev_solve(instrs, prev_acc)
   end
 
-  defp rev_solve([{:-, a, :acc, {rel_op, :acc, c}} | instrs], acc) do
+  defp rev_solve([{{rel_op, :acc, c}, {:-, a, :acc}} | instrs], acc) do
     prev_acc = a - acc
 
     rev_solve(instrs, acc) ++
@@ -54,13 +51,13 @@ defmodule Day11 do
       end
   end
 
-  defp rev_solve([{:+, :acc, a, true} | instrs], acc) do
+  defp rev_solve([{true, {:+, :acc, a}} | instrs], acc) do
     prev_acc = acc - a
 
     rev_solve(instrs, prev_acc)
   end
 
-  defp rev_solve([{:+, :acc, a, {rel_op, :acc, c}} | instrs], acc) do
+  defp rev_solve([{{rel_op, :acc, c}, {:+, :acc, a}} | instrs], acc) do
     prev_acc = acc - a
 
     rev_solve(instrs, acc) ++
@@ -71,26 +68,26 @@ defmodule Day11 do
       end
   end
 
-  defp opt([{:-, a, :acc, true}, {:-, b, :acc, true} | is]) do
-    opt([{:+, :acc, b - a, true} | is])
+  defp opt([{true, {:-, a, :acc}}, {true, {:-, b, :acc}} | is]) do
+    opt([{true, {:+, :acc, b - a}} | is])
   end
 
-  defp opt([{:-, a, :acc, true}, {:+, :acc, b, true} | is]) do
-    opt([{:-, a + b, :acc, true} | is])
+  defp opt([{true, {:-, a, :acc}}, {true, {:+, :acc, b}} | is]) do
+    opt([{true, {:-, a + b, :acc}} | is])
   end
 
-  defp opt([{:+, :acc, a, true}, {:-, b, :acc, true} | is]) do
-    opt([{:-, b - a, :acc, true} | is])
+  defp opt([{true, {:+, :acc, a}}, {true, {:-, b, :acc}} | is]) do
+    opt([{true, {:-, b - a, :acc}} | is])
   end
 
-  defp opt([{:+, :acc, a, true}, {:+, :acc, b, true} | is]) do
-    opt([{:+, :acc, a + b, true} | is])
+  defp opt([{true, {:+, :acc, a}}, {true, {:+, :acc, b}} | is]) do
+    opt([{true, {:+, :acc, a + b}} | is])
   end
 
   defp opt([i | is]), do: [i | opt(is)]
   defp opt([]), do: []
 
-  defp eval_one({op, arg1, arg2, cnd}, acc) do
+  defp eval_one({cnd, {op, arg1, arg2}}, acc) do
     case eval_cond(cnd, acc) do
       true ->
         args = eval_args(arg1, arg2, acc)
@@ -143,7 +140,7 @@ defmodule Day11 do
             {b, a, c}
         end
 
-      {op, arg1, arg2, cnd}
+      {cnd, {op, arg1, arg2}}
     end)
   end
 end
