@@ -4,7 +4,7 @@ defmodule Day11 do
   def part1(input) do
     prog =
       parse(input)
-      #      |> opt()
+      |> opt()
 #      |> make_tree
 #      |> tap(&:io.format("~p\n", [&1]))
 #      |> simplify_tree
@@ -35,6 +35,7 @@ defmodule Day11 do
   def part2(input) do
     prog = parse(input)
     |> opt
+    |> tap(&:io.format("~p\n", [&1]))
 
     Enum.reverse(prog)
     |> blarf(2026)
