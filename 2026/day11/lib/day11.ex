@@ -1,9 +1,13 @@
 defmodule Day11 do
+  import Bitwise
+
   def part1(input) do
     prog =
       parse(input)
       #      |> opt()
       |> make_tree
+      |> tap(&:io.format("~p\n", [&1]))
+      |> simplify_tree
       |> tap(&:io.format("~p\n", [&1]))
 
     eval(prog, 2026)
@@ -30,6 +34,70 @@ defmodule Day11 do
 
   def part2(input) do
     parse(input)
+  end
+
+  defp simplify_tree(tree) do
+    range = [-bsl(1, 64) .. bsl(1, 64)]
+    simplify_tree(tree, range)
+  end
+
+  defp simplify_tree({_rel_op, _a, _b, _c, _d}, []), do: nil
+  defp simplify_tree({rel_op, a, b, c, d}, arg) do
+#    IO.inspect arg
+    c = simplify_tree(c, update_range(arg, false, rel_op, b))
+    d = simplify_tree(c, update_range(arg, true, rel_op, b))
+    cond do
+      is_nil(c) -> d
+      is_nil(d) -> c
+      true -> {rel_op, a, b, c, d}
+    end
+#    case range_rel_op(rel_op, arg, b) do
+#      true -> c
+#      false -> d
+#      nil -> {rel_op, a, b, c, d}
+#    end
+  end
+
+  defp simplify_tree(tree, arg) do
+    tree
+  end
+
+  defp update_range(arg, negated, op, a) do
+    r = case op do
+          :< when negated -> a .. bsl(1, 64)
+          :> when negated -> -bsl(1, 64) .. a
+          :> when not negated -> a + 1 .. bsl(1, 64)
+          :< when not negated -> -bsl(1, 64) .. a - 1
+        end
+    IO.inspect arg, label: :arg
+    IO.inspect r, label: :r
+    res = meet_ranges(arg, r)
+    |> merge_ranges
+    |> IO.inspect
+    :io.nl
+    res
+  end
+
+  defp meet_ranges([], _r), do: []
+  defp meet_ranges([r0 | rs], r) do
+    case Range.disjoint?(r0, r) do
+      true ->
+        meet_ranges(rs, r)
+      false ->
+        r = max(r0.first, r.first) .. min(r0.last, r.last)
+        [r | meet_ranges(rs, r)]
+    end
+  end
+
+  defp range_rel_op(op, [], val), do: nil
+  defp range_rel_op(op, arg, val) do
+    r1 = hd(arg)
+    r2 = List.last(arg)
+    cond do
+      apply(:erlang, op, [r2.last, val]) -> true
+      apply(:erlang, op, [val, r1.first]) -> false
+      true -> nil
+    end
   end
 
   defp opt([{:-, a, :acc, true}, {:-, b, :acc, true} | is]) do
@@ -114,41 +182,8 @@ defmodule Day11 do
     simplify({rel_op, :arg, b - a, true_val, false_val})
   end
 
-
   defp simplify({rel_op, a, b, true_val, false_val}) do
     {rel_op, a, b, true_val, false_val}
-  end
-
-  defp simplify({:<, :arg, a, {:<, :arg, b, c, d}, false_val})
-       when is_integer(a) and is_integer(b) do
-    body = if a < b, do: c, else: d
-    simplify({:<, :arg, a, body, false_val})
-  end
-
-  defp simplify({:<, :arg, a, true_val, {:>, :arg, b, c, _d}})
-       when is_integer(a) and is_integer(b) and a >= b  do
-    simplify({:<, :arg, a, true_val, c})
-  end
-
-  defp simplify({:>, :arg, a, {:>, :arg, b, c, d}, false_val})
-       when is_integer(a) and is_integer(b) do
-    body = if a > b, do: c, else: d
-    simplify({:<, :arg, a, body, false_val})
-  end
-
-  defp simplify({:<, :arg, a, {:>, :arg, b, c, d}, false_val})
-       when is_integer(a) and is_integer(b) and a < b do
-    simplify({:<, :arg, a, d, false_val})
-  end
-
-  defp simplify({rel_op, a, b, true_val, false_val}) do
-    case {simplify(a), simplify(b), simplify(true_val), simplify(false_val)} do
-      {^a, ^b, ^true_val, ^false_val} ->
-        {rel_op, a, b, true_val, false_val}
-
-      {a, b, true_val, false_val} ->
-        simplify({rel_op, a, b, true_val, false_val})
-    end
   end
 
   defp simplify(:arg), do: :arg
@@ -176,6 +211,23 @@ defmodule Day11 do
     Enum.map([arg1, arg2], fn arg ->
       if arg == :acc, do: acc, else: arg
     end)
+  end
+
+  defp merge_ranges([]), do: []
+  defp merge_ranges([r1, r2 | ranges]) do
+    cond do
+      r1.last + 1 === r2.first ->
+        merge_ranges([r1.first..r2.last | ranges])
+      r1.last in r2 ->
+        merge_ranges([r1.first..r2.last | ranges])
+      r1.last > r2.last ->
+        merge_ranges([r1 | ranges])
+      true ->
+        [r1 | merge_ranges([r2 | ranges])]
+    end
+  end
+  defp merge_ranges([range | ranges]) do
+    [range | merge_ranges(ranges)]
   end
 
   defp parse(input) do
