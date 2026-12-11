@@ -27,8 +27,7 @@ defmodule Day11 do
   defp rev_solve([], acc), do: [acc]
 
   defp rev_solve([{:-, a, :acc, true} | instrs], acc) do
-    prev_acc =
-      a - acc
+    prev_acc = a - acc
 
     rev_solve(instrs, prev_acc)
   end
@@ -51,8 +50,7 @@ defmodule Day11 do
   end
 
   defp rev_solve([{:+, :acc, a, {rel_op, :acc, c}} | instrs], acc) do
-    prev_acc =
-      acc - a
+    prev_acc = acc - a
 
     rev_solve(instrs, acc) ++
       if apply(:erlang, rel_op, [prev_acc, c]) do
