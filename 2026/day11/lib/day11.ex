@@ -50,9 +50,27 @@ defmodule Day11 do
   defp make_tree([{op, a, b, {cnd, c, d}} | is], acc) do
     [a, b] = eval_args(a, b, acc)
     [c, d] = eval_args(c, d, acc)
-    {cnd, c, d, make_tree(is, {op, a, b}), make_tree(is, acc)}
+    body = simplify({op, a, b})
+    {cnd, c, d, make_tree(is, body), make_tree(is, acc)}
   end
   defp make_tree([], acc), do: acc
+
+  defp simplify({:-, {:-, a, :arg}, b}) when is_integer(a) and is_integer(b) do
+    simplify({:-, a - b, :arg})
+  end
+  defp simplify({:+, {:-, a, :arg}, b}) when is_integer(a) and is_integer(b) do
+    simplify({:-, a + b, :arg})
+  end
+  defp simplify({op, a, b}) do
+    case {simplify(a), simplify(b)} do
+      {^a, ^b} ->
+        {op, a, b}
+      {a, b} ->
+        simplify({op, a, b})
+    end
+  end
+  defp simplify(:arg), do: :arg
+  defp simplify(int) when is_integer(int), do: int
 
   defp eval_one({op, arg1, arg2, cnd}, acc) do
     case eval_cond(cnd, acc) do
