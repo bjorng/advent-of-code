@@ -2,23 +2,19 @@ defmodule Day11 do
   def part1(input) do
     prog =
       parse(input)
-      |> opt()
+#      |> opt()
       |> make_tree
-#      |> tap(&:io.format("~p\n", [&1]))
+      |> tap(&:io.format("~p\n", [&1]))
 
     eval(prog, 2026)
   end
 
-  defp eval(:acc, acc), do: acc
+  defp eval(:arg, acc), do: acc
   defp eval({op, a, b}, acc) do
     args = Enum.map([a, b], &eval(&1, acc))
     apply(:erlang, op, args)
   end
   defp eval({rel_op, a, b, true_val, false_val}, acc) do
-    IO.inspect a, label: :a
-    IO.inspect b, label: :b
-    IO.inspect true_val, label: :true_val
-    IO.inspect false_val, label: :false_val
     args = Enum.map([a, b], &eval(&1, acc))
     if apply(:erlang, rel_op, args) do
       eval(true_val, acc)
@@ -45,7 +41,7 @@ defmodule Day11 do
   defp opt([i | is]), do: [i | opt(is)]
   defp opt([]), do: []
 
-  defp make_tree(instrs), do: make_tree(instrs, :acc)
+  defp make_tree(instrs), do: make_tree(instrs, :arg)
 
   defp make_tree([{op, a, b, true} | is], acc) do
     [a, b] = eval_args(a, b, acc)
