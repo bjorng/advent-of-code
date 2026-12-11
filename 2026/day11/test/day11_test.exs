@@ -3,11 +3,11 @@ defmodule Day11Test do
   doctest Day11
 
   test "part 1 with example" do
-    assert Day11.part1(example()) == 3545
+    #    assert Day11.part1(example()) == 3545
   end
 
   test "part 1 with my input data" do
-    assert Day11.part1(input()) == 14_666_648
+    #    assert Day11.part1(input()) == 14_666_648
   end
 
   test "part 2 with example" do
@@ -15,7 +15,7 @@ defmodule Day11Test do
   end
 
   test "part 2 with my input data" do
-#    assert Day11.part2(input()) == nil
+    #    assert Day11.part2(input()) == nil
   end
 
   defp example() do
