@@ -6,9 +6,9 @@ defmodule Day11 do
       parse(input)
       #      |> opt()
       |> make_tree
-      |> tap(&:io.format("~p\n", [&1]))
+#      |> tap(&:io.format("~p\n", [&1]))
       |> simplify_tree
-      |> tap(&:io.format("~p\n", [&1]))
+#      |> tap(&:io.format("~p\n", [&1]))
 
     eval(prog, 2026)
   end
@@ -43,13 +43,15 @@ defmodule Day11 do
 
   defp simplify_tree({_rel_op, _a, _b, _c, _d}, []), do: nil
   defp simplify_tree({rel_op, a, b, c, d}, arg) do
-#    IO.inspect arg
-    c = simplify_tree(c, update_range(arg, false, rel_op, b))
-    d = simplify_tree(c, update_range(arg, true, rel_op, b))
+#    IO.inspect {rel_op, a, b, arg}, label: :rel_op
+#    IO.inspect update_range(arg, false, rel_op, b)
+#    c = simplify_tree(c, update_range(arg, false, rel_op, b))
+#    IO.inspect update_range(arg, true, rel_op, b)
+    d = simplify_tree(d, update_range(arg, true, rel_op, b))
     cond do
-      is_nil(c) -> d
-      is_nil(d) -> c
-      true -> {rel_op, a, b, c, d}
+      is_nil(c) and not is_nil(d) -> d
+      is_nil(d) and not is_nil(c) -> c
+      c != nil and d != nil -> {rel_op, a, b, c, d}
     end
 #    case range_rel_op(rel_op, arg, b) do
 #      true -> c
@@ -58,7 +60,11 @@ defmodule Day11 do
 #    end
   end
 
-  defp simplify_tree(tree, arg) do
+  defp simplify_tree({:+, :arg, a} = tree, _arg) when is_integer(a) do
+    tree
+  end
+
+  defp simplify_tree({:-, a, :arg} = tree, _arg) when is_integer(a) do
     tree
   end
 
@@ -69,12 +75,12 @@ defmodule Day11 do
           :> when not negated -> a + 1 .. bsl(1, 64)
           :< when not negated -> -bsl(1, 64) .. a - 1
         end
-    IO.inspect arg, label: :arg
-    IO.inspect r, label: :r
+#    IO.inspect arg, label: :arg
+#    IO.inspect r, label: :r
     res = meet_ranges(arg, r)
     |> merge_ranges
-    |> IO.inspect
-    :io.nl
+#    |> IO.inspect
+#    :io.nl
     res
   end
 
@@ -82,9 +88,12 @@ defmodule Day11 do
   defp meet_ranges([r0 | rs], r) do
     case Range.disjoint?(r0, r) do
       true ->
+#        IO.inspect {r0, r}, label: :disjoint
         meet_ranges(rs, r)
       false ->
+        orig_r = r
         r = max(r0.first, r.first) .. min(r0.last, r.last)
+#        IO.inspect {r0, orig_r, r}, label: :blurf
         [r | meet_ranges(rs, r)]
     end
   end
