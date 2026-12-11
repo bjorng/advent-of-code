@@ -59,7 +59,8 @@ defmodule Day11 do
     [a, b] = eval_args(a, b, acc)
     [c, d] = eval_args(c, d, acc)
     body = simplify({op, a, b})
-    simplify({cnd, c, d, make_tree(is, body), make_tree(is, acc)})
+    {cnd, c, d} = simplify({cnd, c, d})
+    {cnd, c, d, make_tree(is, body), make_tree(is, acc)}
   end
 
   defp make_tree([], acc), do: acc
@@ -88,6 +89,16 @@ defmodule Day11 do
     simplify({:+, :arg, a + b})
   end
 
+  defp simplify({rel_op, {:-, :arg, a}, b})
+       when is_integer(a) and is_integer(b) do
+    simplify({rel_op, :arg, a + b})
+  end
+
+  defp simplify({rel_op, {:+, :arg, a}, b})
+       when is_integer(a) and is_integer(b) do
+    simplify({rel_op, :arg, b - a})
+  end
+
   defp simplify({op, a, b}) do
     case {simplify(a), simplify(b)} do
       {^a, ^b} ->
@@ -95,21 +106,6 @@ defmodule Day11 do
 
       {a, b} ->
         simplify({op, a, b})
-    end
-  end
-
-#  defp simplify({rel_op, {:+, :arg, a}, b, true_val, false_val})
-#       when is_integer(a) and is_integer(b) do
-#    {rel_op, :arg, b - a}
-#  end
-
-  defp simplify({rel_op, a, b, true_val, false_val}) do
-    case {simplify(a), simplify(b)} do
-      {^a, ^b} ->
-        {rel_op, a, b, true_val, false_val}
-
-      {a, b} ->
-        simplify({rel_op, a, b, true_val, false_val})
     end
   end
 
