@@ -69,6 +69,12 @@ defmodule Day11 do
   defp simplify({:+, {:-, a, :arg}, b}) when is_integer(a) and is_integer(b) do
     simplify({:-, a + b, :arg})
   end
+  defp simplify({:+, {:+, :arg, a}, b}) when is_integer(a) and is_integer(b) do
+    simplify({:+, :arg, a + b})
+  end
+  defp simplify({:+, {:+, a, :arg}, b}) when is_integer(a) and is_integer(b) do
+    simplify({:+, :arg, a + b})
+  end
   defp simplify({op, a, b}) do
     case {simplify(a), simplify(b)} do
       {^a, ^b} ->
