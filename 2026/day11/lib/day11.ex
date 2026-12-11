@@ -45,7 +45,8 @@ defmodule Day11 do
 
   defp make_tree([{op, a, b, true} | is], acc) do
     [a, b] = eval_args(a, b, acc)
-    make_tree(is, {op, a, b})
+    body = simplify({op, a, b})
+    make_tree(is, body)
   end
   defp make_tree([{op, a, b, {cnd, c, d}} | is], acc) do
     [a, b] = eval_args(a, b, acc)
