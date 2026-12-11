@@ -3,7 +3,8 @@ defmodule Day11 do
     prog =
       parse(input)
       |> opt()
-      |> IO.inspect
+      |> make_tree
+      |> tap(&:io.format("~p\n", [&1]))
 
     Enum.reduce(prog, 2026, &eval_one/2)
   end
@@ -24,6 +25,19 @@ defmodule Day11 do
 
   defp opt([i | is]), do: [i | opt(is)]
   defp opt([]), do: []
+
+  defp make_tree(instrs), do: make_tree(instrs, :acc)
+
+  defp make_tree([{op, a, b, true} | is], acc) do
+    [a, b] = eval_args(a, b, acc)
+    make_tree(is, {op, a, b})
+  end
+  defp make_tree([{op, a, b, {cnd, c, d}} | is], acc) do
+    [a, b] = eval_args(a, b, acc)
+    [c, d] = eval_args(c, d, acc)
+    {cnd, c, d, make_tree(is, {op, a, b, true}), acc}
+  end
+  defp make_tree([], acc), do: acc
 
   defp eval_one({op, arg1, arg2, cnd}, acc) do
     case eval_cond(cnd, acc) do
