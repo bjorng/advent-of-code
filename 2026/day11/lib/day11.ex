@@ -99,8 +99,14 @@ defmodule Day11 do
   end
 
   defp simplify({:<, :arg, a, {:<, :arg, b, c, d}, false_val})
-  when is_integer(a) and is_integer(b) do
+       when is_integer(a) and is_integer(b) do
     body = if a < b, do: c, else: d
+    simplify({:<, :arg, a, body, false_val})
+  end
+
+  defp simplify({:>, :arg, a, {:>, :arg, b, c, d}, false_val})
+       when is_integer(a) and is_integer(b) do
+    body = if a > b, do: c, else: d
     simplify({:<, :arg, a, body, false_val})
   end
 
@@ -120,11 +126,10 @@ defmodule Day11 do
     simplify({rel_op, :arg, b - a, true_val, false_val})
   end
 
-
   defp simplify({rel_op, a, b, true_val, false_val}) do
     case {simplify(a), simplify(b), simplify(true_val), simplify(false_val)} do
       {^a, ^b, ^true_val, ^false_val} ->
-        #IO.inspect {rel_op, a, b, true_val, false_val}
+        # IO.inspect {rel_op, a, b, true_val, false_val}
         {rel_op, a, b, true_val, false_val}
 
       {a, b, true_val, false_val} ->
