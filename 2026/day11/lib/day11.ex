@@ -33,7 +33,39 @@ defmodule Day11 do
   defp eval(int, _acc) when is_integer(int), do: int
 
   def part2(input) do
-    parse(input)
+    prog = parse(input)
+    |> opt
+    Enum.reverse(prog)
+    |> blarf(2026)
+    |> Enum.sort
+    |> Enum.dedup
+    |> IO.inspect
+    |> Enum.count
+  end
+
+  defp blarf([], acc), do: [acc]
+  defp blarf([{op, a, b, {rel_op, :acc, c}} | instrs], acc) do
+    IO.inspect {rel_op, acc, c, apply(:erlang, rel_op, [acc, c])}
+      case {rel_op, acc, c} do
+        {:<, acc, acc} ->
+          blarf(instrs, acc)
+        {:<, acc, c} when acc < c ->
+          blarf(instrs, acc)
+        {:<, acc, c} when acc > c ->
+          blarf(instrs, acc) ++ blarf([{op, a, b, true} | instrs], acc)
+        {:>, acc, acc} ->
+          blarf(instrs, acc)
+        {:>, acc, c} when acc < c ->
+          blarf(instrs, acc)
+        {:>, acc, c} when acc > c ->
+          blarf(instrs, acc) ++ blarf([{op, a, b, true} | instrs], acc)
+      end
+  end
+  defp blarf([{:-, a, :acc, true} | instrs], acc) do
+    blarf(instrs, a - acc)
+  end
+  defp blarf([{:+, :acc, a, true} | instrs], acc) do
+    blarf(instrs, acc - a)
   end
 
   defp simplify_tree(tree) do
@@ -189,6 +221,38 @@ defmodule Day11 do
   defp simplify({rel_op, {:+, :arg, a}, b, true_val, false_val})
        when is_integer(a) and is_integer(b) do
     simplify({rel_op, :arg, b - a, true_val, false_val})
+  end
+
+  defp simplify({:<, :arg, a, {:<, :arg, b, c, d}, false_val})
+       when is_integer(a) and is_integer(b) do
+    body = if a < b, do: c, else: d
+    simplify({:<, :arg, a, body, false_val})
+  end
+
+  defp simplify({:<, :arg, a, true_val, {:>, :arg, b, c, _d}})
+       when is_integer(a) and is_integer(b) and a >= b  do
+    simplify({:<, :arg, a, true_val, c})
+  end
+
+  defp simplify({:>, :arg, a, {:>, :arg, b, c, d}, false_val})
+       when is_integer(a) and is_integer(b) do
+    body = if a > b, do: c, else: d
+    simplify({:<, :arg, a, body, false_val})
+  end
+
+  defp simplify({:<, :arg, a, {:>, :arg, b, _c, d}, false_val})
+       when is_integer(a) and is_integer(b) and a < b do
+    simplify({:<, :arg, a, d, false_val})
+  end
+
+  defp simplify({rel_op, a, b, true_val, false_val}) do
+    case {simplify(a), simplify(b), simplify(true_val), simplify(false_val)} do
+      {^a, ^b, ^true_val, ^false_val} ->
+        {rel_op, a, b, true_val, false_val}
+
+      {a, b, true_val, false_val} ->
+        simplify({rel_op, a, b, true_val, false_val})
+    end
   end
 
   defp simplify({rel_op, a, b, true_val, false_val}) do
