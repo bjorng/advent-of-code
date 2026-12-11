@@ -2,7 +2,7 @@ defmodule Day11 do
   def part1(input) do
     prog =
       parse(input)
-#      |> opt()
+      #      |> opt()
       |> make_tree
       |> tap(&:io.format("~p\n", [&1]))
 
@@ -10,18 +10,22 @@ defmodule Day11 do
   end
 
   defp eval(:arg, acc), do: acc
+
   defp eval({op, a, b}, acc) do
     args = Enum.map([a, b], &eval(&1, acc))
     apply(:erlang, op, args)
   end
+
   defp eval({rel_op, a, b, true_val, false_val}, acc) do
     args = Enum.map([a, b], &eval(&1, acc))
+
     if apply(:erlang, rel_op, args) do
       eval(true_val, acc)
     else
       eval(false_val, acc)
     end
   end
+
   defp eval(int, _acc) when is_integer(int), do: int
 
   def part2(input) do
@@ -31,9 +35,11 @@ defmodule Day11 do
   defp opt([{:-, a, :acc, true}, {:-, b, :acc, true} | is]) do
     opt([{:+, :acc, b - a, true} | is])
   end
+
   defp opt([{:-, a, :acc, true}, {:+, :acc, b, true} | is]) do
     opt([{:-, a + b, :acc, true} | is])
   end
+
   defp opt([{:+, :acc, a, true}, {:-, b, :acc, true} | is]) do
     opt([{:-, b - a, :acc, true} | is])
   end
@@ -48,41 +54,65 @@ defmodule Day11 do
     body = simplify({op, a, b})
     make_tree(is, body)
   end
+
   defp make_tree([{op, a, b, {cnd, c, d}} | is], acc) do
     [a, b] = eval_args(a, b, acc)
     [c, d] = eval_args(c, d, acc)
-    {cnd, c, d} = simplify({cnd, c, d})
     body = simplify({op, a, b})
-    {cnd, c, d, make_tree(is, body), make_tree(is, acc)}
+    simplify({cnd, c, d, make_tree(is, body), make_tree(is, acc)})
   end
+
   defp make_tree([], acc), do: acc
 
   defp simplify({:-, {:-, a, :arg}, b}) when is_integer(a) and is_integer(b) do
     simplify({:-, a - b, :arg})
   end
-  defp simplify({:-, a, {:-, b, :arg}, }) when is_integer(a) and is_integer(b) do
+
+  defp simplify({:-, a, {:-, b, :arg}}) when is_integer(a) and is_integer(b) do
     simplify({:+, :arg, a - b})
   end
-  defp simplify({:-, a, {:+, :arg, b}, }) when is_integer(a) and is_integer(b) do
+
+  defp simplify({:-, a, {:+, :arg, b}}) when is_integer(a) and is_integer(b) do
     simplify({:-, a - b, :arg})
   end
+
   defp simplify({:+, {:-, a, :arg}, b}) when is_integer(a) and is_integer(b) do
     simplify({:-, a + b, :arg})
   end
+
   defp simplify({:+, {:+, :arg, a}, b}) when is_integer(a) and is_integer(b) do
     simplify({:+, :arg, a + b})
   end
+
   defp simplify({:+, {:+, a, :arg}, b}) when is_integer(a) and is_integer(b) do
     simplify({:+, :arg, a + b})
   end
+
   defp simplify({op, a, b}) do
     case {simplify(a), simplify(b)} do
       {^a, ^b} ->
         {op, a, b}
+
       {a, b} ->
         simplify({op, a, b})
     end
   end
+
+#  defp simplify({rel_op, {:+, :arg, a}, b, true_val, false_val})
+#       when is_integer(a) and is_integer(b) do
+#    {rel_op, :arg, b - a}
+#  end
+
+  defp simplify({rel_op, a, b, true_val, false_val}) do
+    case {simplify(a), simplify(b)} do
+      {^a, ^b} ->
+        {rel_op, a, b, true_val, false_val}
+
+      {a, b} ->
+        simplify({rel_op, a, b, true_val, false_val})
+    end
+  end
+
   defp simplify(:arg), do: :arg
   defp simplify(int) when is_integer(int), do: int
 
