@@ -110,6 +110,12 @@ defmodule Day11 do
     simplify({:<, :arg, a, body, false_val})
   end
 
+  defp simplify({:>, :arg, a, {:<, :arg, b, _c, d}, false_val})
+  when is_integer(a) and is_integer(b) and a > b and false do
+    body = d
+    simplify({:<, :arg, a, body, false_val})
+  end
+
   defp simplify({rel_op, {:-, a, :arg}, b, true_val, false_val})
        when is_integer(a) and is_integer(b) do
     rel_op =
