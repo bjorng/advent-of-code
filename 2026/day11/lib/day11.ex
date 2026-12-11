@@ -40,8 +40,8 @@ defmodule Day11 do
     Enum.reverse(prog)
     |> blarf(2026)
     |> Enum.sort
-#    |> IO.inspect
-#    |> Enum.dedup
+    |> IO.inspect
+    |> Enum.dedup
 #    |> Enum.filter(&solve(prog, &1) == 2026)
 #    |> IO.inspect
     |> Enum.count
@@ -52,16 +52,12 @@ defmodule Day11 do
   end
 
   defp blarf([], acc), do: [acc]
-  defp blarf([{:-, a, :acc, {rel_op, :acc, c}} | instrs], acc) do
-    blarf(instrs, acc) ++
-      if apply(:erlang, rel_op, [a - acc, c]) do
-        blarf(instrs, a - acc)
-      else
-        []
-      end
+  defp blarf([{:-, a, :acc, true} | instrs], acc) do
+    prev_acc = acc - a
+    blarf(instrs, prev_acc)
   end
-  defp blarf([{:+, :acc, a, {rel_op, :acc, c}} | instrs], acc) do
-    prev_acc = acc + a
+  defp blarf([{:-, a, :acc, {rel_op, :acc, c}} | instrs], acc) do
+    prev_acc = acc - a
     blarf(instrs, acc) ++
       if apply(:erlang, rel_op, [prev_acc, c]) do
         blarf(instrs, prev_acc)
@@ -69,11 +65,18 @@ defmodule Day11 do
         []
       end
   end
-  defp blarf([{:-, a, :acc, true} | instrs], acc) do
-    blarf(instrs, acc + a)
-  end
   defp blarf([{:+, :acc, a, true} | instrs], acc) do
-    blarf(instrs, acc - a)
+    prev_acc = acc - a
+    blarf(instrs, prev_acc)
+  end
+  defp blarf([{:+, :acc, a, {rel_op, :acc, c}} | instrs], acc) do
+    prev_acc = acc - a
+    blarf(instrs, acc) ++
+      if apply(:erlang, rel_op, [prev_acc, c]) do
+        blarf(instrs, prev_acc)
+      else
+        []
+      end
   end
 
   defp simplify_tree(tree) do
