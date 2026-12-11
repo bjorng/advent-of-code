@@ -4,10 +4,29 @@ defmodule Day11 do
       parse(input)
       |> opt()
       |> make_tree
-      |> tap(&:io.format("~p\n", [&1]))
+#      |> tap(&:io.format("~p\n", [&1]))
 
-    Enum.reduce(prog, 2026, &eval_one/2)
+    eval(prog, 2026)
   end
+
+  defp eval(:acc, acc), do: acc
+  defp eval({op, a, b}, acc) do
+    args = Enum.map([a, b], &eval(&1, acc))
+    apply(:erlang, op, args)
+  end
+  defp eval({rel_op, a, b, true_val, false_val}, acc) do
+    IO.inspect a, label: :a
+    IO.inspect b, label: :b
+    IO.inspect true_val, label: :true_val
+    IO.inspect false_val, label: :false_val
+    args = Enum.map([a, b], &eval(&1, acc))
+    if apply(:erlang, rel_op, args) do
+      eval(true_val, acc)
+    else
+      eval(false_val, acc)
+    end
+  end
+  defp eval(int, _acc) when is_integer(int), do: int
 
   def part2(input) do
     parse(input)
@@ -35,7 +54,7 @@ defmodule Day11 do
   defp make_tree([{op, a, b, {cnd, c, d}} | is], acc) do
     [a, b] = eval_args(a, b, acc)
     [c, d] = eval_args(c, d, acc)
-    {cnd, c, d, make_tree(is, {op, a, b, true}), acc}
+    {cnd, c, d, make_tree(is, {op, a, b}), make_tree(is, acc)}
   end
   defp make_tree([], acc), do: acc
 
