@@ -1,12 +1,25 @@
 defmodule Day11 do
   def part1(input) do
-    prog = parse(input)
+    prog =
+      parse(input)
+      |> opt()
+
     Enum.reduce(prog, 2026, &eval_one/2)
   end
 
   def part2(input) do
     parse(input)
   end
+
+  defp opt([{:-, a, :acc, true}, {:+, :acc, b, true} | is]) do
+    [{:-, a + b, :acc, true} | opt(is)]
+  end
+  defp opt([{:+, :acc, a, true}, {:-, b, :acc, true} | is]) do
+    [{:-, b - a, :acc, true} | opt(is)]
+  end
+
+  defp opt([i | is]), do: [i | opt(is)]
+  defp opt([]), do: []
 
   defp eval_one({op, arg1, arg2, cnd}, acc) do
     case eval_cond(cnd, acc) do
@@ -20,6 +33,7 @@ defmodule Day11 do
   end
 
   def eval_cond(true, _acc), do: true
+
   def eval_cond({op, arg1, arg2}, acc) do
     args = eval_args(arg1, arg2, acc)
     apply(:erlang, op, args)
