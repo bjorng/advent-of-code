@@ -8,7 +8,7 @@ defmodule Day11 do
 #      |> make_tree
 #      |> tap(&:io.format("~p\n", [&1]))
 #      |> simplify_tree
-#      |> tap(&:io.format("~p\n", [&1]))
+      |> tap(&:io.format("~p\n", [&1]))
 
     Enum.reduce(prog, 2026, &eval_one/2)
   end
@@ -145,6 +145,10 @@ defmodule Day11 do
 
   defp opt([{:+, :acc, a, true}, {:-, b, :acc, true} | is]) do
     opt([{:-, b - a, :acc, true} | is])
+  end
+
+  defp opt([{:+, :acc, a, true}, {:+, :acc, b, true} | is]) do
+    opt([{:+, :acc, a + b, true} | is])
   end
 
   defp opt([i | is]), do: [i | opt(is)]
