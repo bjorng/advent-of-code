@@ -8,9 +8,6 @@ defmodule Day09 do
 
   @damaged 15
 
-  @left_mask @left ||| @damaged
-  @right_mask @right ||| @damaged
-
   @obstruction 0
 
   def part1(input) do
