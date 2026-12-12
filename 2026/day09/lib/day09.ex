@@ -2,8 +2,8 @@ defmodule Day09 do
   import Bitwise
 
   @up 1
-  @down 2
-  @left 4
+  @left 2
+  @down 4
   @right 8
 
   @damaged 15
@@ -51,22 +51,24 @@ defmodule Day09 do
   defp neighbors(grid, {row, col}) do
     ns = [
       Map.get(grid, {row - 1, col}, @obstruction),
-      Map.get(grid, {row + 1, col}, @obstruction),
       Map.get(grid, {row, col - 1}, @obstruction),
+      Map.get(grid, {row + 1, col}, @obstruction),
       Map.get(grid, {row, col + 1}, @obstruction)
     ]
 
-    dirs = [@down, @up, @right, @left]
+    dirs = [@down, @right, @up, @left]
 
-    obstructions = Enum.count(Enum.zip(ns, dirs),
-      fn {dir, conn} ->
-        (dir &&& conn) == 0
-      end)
-#    IO.inspect({{row, col}, obstructions}, label: :obstructions)
+    obstructions =
+      Enum.count(
+        Enum.zip(ns, dirs),
+        fn {dir, conn} ->
+          (dir &&& conn) == 0
+        end
+      )
+
+    #    IO.inspect({{row, col}, obstructions}, label: :obstructions)
 
     if obstructions == 2 do
-      dirs = [@down, @up, @right, @left]
-
       Enum.zip(ns, dirs)
       |> Enum.reduce(0, fn {conn, dir}, state ->
         if (dir &&& conn) == 0 do
@@ -76,8 +78,6 @@ defmodule Day09 do
         end
       end)
     else
-      dirs = [@down, @up, @right, @left]
-
       Enum.zip(ns, dirs)
       |> Enum.reduce(0, fn {conn, dir}, state ->
         if conn != @damaged && (conn &&& dir) != 0 do
@@ -88,7 +88,9 @@ defmodule Day09 do
       end)
       |> then(fn conn ->
         case conn do
-          @obstruction -> @damaged
+          @obstruction ->
+            @damaged
+
           _ ->
             if Map.has_key?(grid_chars(), conn), do: conn, else: @damaged
         end
