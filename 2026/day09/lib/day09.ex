@@ -18,7 +18,7 @@ defmodule Day09 do
 
   def part2(input) do
     parse(input)
-    |> fix(&mend_part2/2)
+    |> fix_part2
     |> print_time
   end
 
@@ -42,6 +42,37 @@ defmodule Day09 do
     }
 
     Map.get(map, conn, 0)
+  end
+
+  defp fix_part2(grid) do
+    grid = fix(grid, &mend_part1/2)
+
+    Enum.flat_map(grid, fn {pos, conn} ->
+      if conn != @damaged do
+        []
+      else
+        case neighbors(grid, pos) do
+          [] ->
+            []
+
+          ns ->
+            [{length(ns), pos, ns}]
+        end
+      end
+    end)
+    |> Enum.sort()
+    |> hd
+    |> then(fn {_, pos, traces} ->
+      Enum.find_value(traces, fn trace ->
+        grid = Map.put(grid, pos, trace)
+        try do
+          fix(grid, &mend_part2/2)
+        catch
+          :throw, :impossible ->
+            nil
+        end
+      end)
+    end)
   end
 
   defp fix(grid, mend) do
@@ -81,6 +112,9 @@ defmodule Day09 do
     neighbors(grid, pos)
     |> then(fn traces ->
       case traces do
+        [] ->
+          throw(:impossible)
+
         [trace] ->
           trace
 
