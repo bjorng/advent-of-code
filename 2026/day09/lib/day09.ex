@@ -19,6 +19,7 @@ defmodule Day09 do
   def part2(input) do
     parse(input)
     |> fix_part2
+    |> tap(&IO.puts(print_grid(&1)))
     |> print_time
   end
 
@@ -45,7 +46,7 @@ defmodule Day09 do
   end
 
   defp fix_part2(grid) do
-    grid = fix(grid, &mend_part1/2)
+    grid = fix(grid, &mend_part2/2)
 
     Enum.flat_map(grid, fn {pos, conn} ->
       if conn != @damaged do
@@ -61,17 +62,22 @@ defmodule Day09 do
       end
     end)
     |> Enum.sort()
-    |> hd
-    |> then(fn {_, pos, traces} ->
-      Enum.find_value(traces, fn trace ->
-        grid = Map.put(grid, pos, trace)
-        try do
-          fix(grid, &mend_part2/2)
-        catch
-          :throw, :impossible ->
-            nil
-        end
-      end)
+    |> then(fn traces ->
+      case traces do
+        [] ->
+          grid
+        [{_, pos, traces} | _] ->
+          Enum.find_value(traces, fn trace ->
+            grid = Map.put(grid, pos, trace)
+            try do
+              fix_part2(grid)
+            catch
+              :throw, :impossible ->
+                nil
+            end
+          end)
+          |> then(&fix_part2(&1))
+      end
     end)
   end
 
