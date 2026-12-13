@@ -21,25 +21,31 @@ defmodule Day09 do
     grid = fix(grid)
 #    :io.nl()
 
-#    print_grid(grid)
-    #    |> tap(&IO.puts(&1))
+    print_grid(grid)
+    |> tap(&IO.puts(&1))
 
     print_time(grid)
   end
 
   defp print_time(grid) do
-    Enum.sum_by(grid, fn {{row, col}, conn} ->
-      (row + 1000 * col) * conn_print_time(conn)
+    IO.inspect grid
+    grid
+    |> Enum.sort
+    |> Enum.map(fn {{row, col}, conn} ->
+      (1 + row + 1000 * col) * conn_print_time(conn)
     end)
+    |> IO.inspect
+    |> Enum.sum
+    |> dbg
   end
 
   defp conn_print_time(conn) do
     map = %{@up ||| @down => 2,
             @left ||| @right => 3,
-            @up ||| @right => 5,
-            @up ||| @left => 7,
-            @down ||| @right => 11,
-            @down ||| @left => 13}
+            @down ||| @right => 5,
+            @down ||| @left => 7,
+            @up ||| @right => 11,
+            @up ||| @left => 13}
     Map.get(map, conn, 0)
   end
 

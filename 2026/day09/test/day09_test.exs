@@ -9,7 +9,7 @@ defmodule Day09Test do
   end
 
   test "part 1 with my input data" do
-    #    assert Day09.part1(input()) == nil
+    assert Day09.part1(input()) == 8023509727
   end
 
   test "part 2 with example" do
