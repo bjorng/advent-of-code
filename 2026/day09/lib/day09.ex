@@ -15,14 +15,32 @@ defmodule Day09 do
 
   def part1(input) do
     grid = parse(input)
-    :io.nl()
-    :io.nl()
-    print_grid(grid) |> IO.puts()
+#    :io.nl()
+#    :io.nl()
+#    print_grid(grid) |> IO.puts()
     grid = fix(grid)
-    :io.nl()
+#    :io.nl()
 
-    print_grid(grid)
-    |> tap(&IO.puts(&1))
+#    print_grid(grid)
+    #    |> tap(&IO.puts(&1))
+
+    print_time(grid)
+  end
+
+  defp print_time(grid) do
+    Enum.sum_by(grid, fn {{row, col}, conn} ->
+      (row + 1000 * col) * conn_print_time(conn)
+    end)
+  end
+
+  defp conn_print_time(conn) do
+    map = %{@up ||| @down => 2,
+            @left ||| @right => 3,
+            @up ||| @right => 5,
+            @up ||| @left => 7,
+            @down ||| @right => 11,
+            @down ||| @left => 13}
+    Map.get(map, conn, 0)
   end
 
   defp fix(grid) do

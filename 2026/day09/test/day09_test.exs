@@ -3,23 +3,9 @@ defmodule Day09Test do
   doctest Day09
 
   test "part 1 with example" do
-#    assert Day09.part1(example3()) === nil
-    assert Day09.part1(example2()) ===
-             """
-             F7F-.....7
-             |||F..|L..
-             ..||FJL-..
-             ...LJF-..J
-             L..7#L..-7
-             F..JF-.F7|
-             |F7#L..|||
-             |||F...JLJ
-             ||||..---7
-             LJLJL----J
-             """
-
-    #    assert Day09.part1(example()) == 50104
-    #    assert Day09.part1(example2()) == 1853455
+    assert Day09.part1(example()) == 50104
+    assert Day09.part1(example3()) === 290521
+    assert Day09.part1(example2()) == 1853455
   end
 
   test "part 1 with my input data" do
