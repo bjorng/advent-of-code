@@ -10,33 +10,23 @@ defmodule Day09 do
 
   @obstruction 0
 
-  @vertical @up ||| @down
-  @horizontal @left ||| @right
-
   def part1(input) do
     grid = parse(input)
-#    :io.nl()
-#    :io.nl()
-#    print_grid(grid) |> IO.puts()
     grid = fix(grid)
-#    :io.nl()
 
-    print_grid(grid)
-    |> tap(&IO.puts(&1))
+#    print_grid(grid)
+#    |> tap(&IO.puts(&1))
 
     print_time(grid)
   end
 
   defp print_time(grid) do
-    IO.inspect grid
     grid
     |> Enum.sort
     |> Enum.map(fn {{row, col}, conn} ->
       (1 + row + 1000 * col) * conn_print_time(conn)
     end)
-    |> IO.inspect
     |> Enum.sum
-    |> dbg
   end
 
   defp conn_print_time(conn) do
@@ -50,8 +40,6 @@ defmodule Day09 do
   end
 
   defp fix(grid) do
-    :io.nl()
-
     case do_fix(grid) do
       ^grid ->
         grid
@@ -123,75 +111,6 @@ defmodule Day09 do
     end)
   end
 
-  defp blurf(zipped) do
-    [{conn1, dir1}, {conn2, dir2}, {conn3, dir3}, {conn4, _dir4}] = zipped
-
-    cond do
-      conn1 != @damaged ->
-        cond do
-          conn2 != @damaged ->
-            cond do
-              (conn1 &&& dir1) != 0 && (conn2 &&& dir2) != 0 ->
-                invert(dir1) ||| invert(dir2)
-
-              obstruction?(conn1, dir1) && obstruction?(conn2, dir2) ->
-                dir1 ||| dir2
-
-              #                (conn1 && dir1) == 0 && (conn2 &&& dir2) != 0 &&
-              #                  conn3 != @damaged &&
-              #                obstruction?(conn3, dir3) == 0 ->
-              #                (conn2 &&& dir2) ||| invert(conn2 &&& dir2)
-
-              true ->
-                @damaged
-            end
-
-          conn3 != @damaged ->
-            cond do
-              (conn1 &&& dir1) != 0 && (conn3 &&& dir3) != 0 ->
-                dir1 ||| dir3
-
-              (conn1 &&& rot(dir1)) != 0 && (conn3 &&& rot(dir3)) != 0 ->
-                rot(dir1) ||| rot(dir3)
-
-              true ->
-                @damaged
-            end
-
-          conn4 == @damaged ->
-            cond do
-              conn1 != @damaged && conn2 != @damaged && conn3 != @damaged ->
-                cond do
-                  (conn1 &&& dir1) == 0 && (conn2 &&& dir2) != 0 ->
-                    dir1 ||| invert(dir1)
-
-                  true ->
-                    @damaged
-                end
-
-              true ->
-                @damaged
-            end
-
-          true ->
-            @damaged
-        end
-
-      true ->
-        @damaged
-    end
-  end
-
-  defp obstruction?(conn, dir) do
-    conn == @obstruction ||
-      ((conn &&& dir) == 0 && (conn &&& bnot(dir)) != 0)
-  end
-
-  defp rot(@up), do: @left
-  defp rot(@left), do: @down
-  defp rot(@down), do: @right
-  defp rot(@right), do: @up
-
   defp invert(@up), do: @down
   defp invert(@down), do: @up
   defp invert(@left), do: @right
@@ -244,20 +163,11 @@ defmodule Day09 do
     |> Map.new()
   end
 
-  defp print_grid(grid) do
+  def print_grid(grid) do
     {{max_row, _}, _} = Enum.max_by(grid, fn {{row, _}, _} -> row end)
     {{_, max_col}, _} = Enum.max_by(grid, fn {{_, col}, _} -> col end)
 
-    map = %{
-      @obstruction => ?\#,
-      @damaged => ?.,
-      (@up ||| @down) => ?|,
-      (@left ||| @right) => ?-,
-      (@down ||| @right) => ?F,
-      (@down ||| @left) => ?7,
-      (@up ||| @right) => ?L,
-      (@up ||| @left) => ?J
-    }
+    map = grid_chars()
 
     for row <- 0..max_row do
       [
