@@ -29,8 +29,12 @@ defmodule Day09 do
     :io.nl()
 
     case do_fix(grid) do
-      ^grid -> grid
-      grid -> fix(grid)
+      ^grid ->
+        grid
+
+      grid ->
+        print_grid(grid) |> IO.puts()
+        fix(grid)
     end
   end
 
@@ -70,12 +74,21 @@ defmodule Day09 do
         zipped
         |> Stream.drop(drop)
         |> Enum.take(4)
+        |> tap(fn zipped ->
+          if {row, col} == {7, 8} do
+            IO.inspect(zipped)
+          end
+        end)
 
       case blurf(zipped) do
         @damaged ->
           nil
 
         value ->
+          if {row, col} == {7, 8} do
+            IO.inspect(value)
+          end
+
           value
       end
     end)
@@ -91,8 +104,14 @@ defmodule Day09 do
 
       conn1 == @damaged ->
         cond do
-          (conn2 &&& dir2) == 0 && conn3 != @damaged && (conn3 &&& dir3) != 0 && conn4 != @damaged ->
-            dir1 ||| invert(dir1)
+          conn2 != @damaged && conn3 != @damaged && conn4 != @damaged ->
+            cond do
+              (conn2 &&& dir2) == 0 && (conn3 &&& dir3) != 0 ->
+                dir1 ||| invert(dir1)
+
+              true ->
+                @damaged
+            end
 
           true ->
             @damaged
