@@ -89,13 +89,36 @@ defmodule Day09 do
       (conn1 &&& dir1) == 0 && (conn2 &&& dir2) == 0 ->
         dir1 ||| dir2
 
-      conn1 != @damaged && conn3 != @damaged && (conn1 &&& dir1) != 0 && (conn3 &&& dir3) != 0 ->
-        dir1 ||| dir3
+      conn1 != @damaged && conn3 != @damaged ->
+        cond do
+          (conn1 &&& dir1) != 0 && (conn3 &&& dir3) != 0 ->
+            dir1 ||| dir3
+
+          (conn1 &&& rot(dir1)) != 0 && (conn3 &&& rot(dir3)) != 0 ->
+            rot(dir1) ||| rot(dir3)
+
+          true ->
+            @damaged
+        end
+
+      conn1 != @damaged && conn2 != @damaged ->
+        cond do
+          (conn1 &&& dir1) != 0 && (conn2 &&& dir2) != 0 ->
+            invert(dir1) ||| invert(dir2)
+
+          true ->
+            @damaged
+        end
 
       true ->
         @damaged
     end
   end
+
+  defp rot(@up), do: @left
+  defp rot(@left), do: @down
+  defp rot(@down), do: @right
+  defp rot(@right), do: @up
 
   defp invert(@up), do: @down
   defp invert(@down), do: @up
