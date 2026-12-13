@@ -102,21 +102,6 @@ defmodule Day09 do
       (conn1 &&& dir1) == 0 && (conn2 &&& dir2) == 0 ->
         dir1 ||| dir2
 
-      conn1 == @damaged ->
-        cond do
-          conn2 != @damaged && conn3 != @damaged && conn4 != @damaged ->
-            cond do
-              (conn2 &&& dir2) == 0 && (conn3 &&& dir3) != 0 ->
-                dir1 ||| invert(dir1)
-
-              true ->
-                @damaged
-            end
-
-          true ->
-            @damaged
-        end
-
       conn1 != @damaged ->
         cond do
           conn2 != @damaged ->
@@ -140,9 +125,26 @@ defmodule Day09 do
                 @damaged
             end
 
+          conn4 == @damaged ->
+            cond do
+              conn1 != @damaged && conn2 != @damaged && conn3 != @damaged ->
+                cond do
+                  (conn1 &&& dir1) == 0 && (conn2 &&& dir2) != 0 ->
+                    dir1 ||| invert(dir1)
+
+                  true ->
+                    @damaged
+                end
+              true ->
+                @damaged
+            end
+
           true ->
             @damaged
         end
+
+      true ->
+        @damaged
     end
   end
 
