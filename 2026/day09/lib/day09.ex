@@ -81,8 +81,12 @@ defmodule Day09 do
 
   defp blurf(zipped) do
     case zipped do
-      [{@obstruction, dir1}, {@obstruction, dir2} | _] ->
-        dir1 ||| dir2
+      [{conn1, dir1}, {conn2, dir2} | _] ->
+        if (conn1 &&& dir1) == 0 && (conn2 &&& dir2) == 0 do
+          dir1 ||| dir2
+        else
+          @damaged
+        end
       _ ->
         @damaged
     end
