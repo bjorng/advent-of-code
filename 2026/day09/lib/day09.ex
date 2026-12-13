@@ -63,6 +63,20 @@ defmodule Day09 do
 
     zipped = Enum.zip(ns, dirs)
 
+    if Enum.any?(zipped, &elem(&1, 0) == 0) do
+      zipped = zipped
+      |> Stream.cycle
+
+      index = Enum.find_index(zipped, &elem(&1, 0) == 0)
+
+      zipped
+      |> Stream.drop(index)
+      |> Enum.take(4)
+      |> IO.inspect
+    else
+      nil
+    end
+
     obstructions =
       Enum.count(zipped,
         fn {dir, conn} ->
