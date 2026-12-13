@@ -29,7 +29,7 @@ defmodule Day09 do
   def part2(input) do
     parse(input)
     |> fix_part1
-#    |> tap(&IO.puts(print_grid(&1)))
+    |> tap(&IO.puts(print_grid(&1)))
     |> fix_part2
     |> tap(&IO.puts(print_grid(&1)))
     |> print_time
