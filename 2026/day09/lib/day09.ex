@@ -12,8 +12,18 @@ defmodule Day09 do
 
   def part1(input) do
     parse(input)
-    |> fix(&mend_part1/2)
+    |> fix_part1
     |> print_time
+  end
+
+  defp fix_part1(grid) do
+    case do_fix(grid) do
+      ^grid ->
+        grid
+
+      grid ->
+        fix_part1(grid)
+    end
   end
 
   def part2(input) do
@@ -54,7 +64,7 @@ defmodule Day09 do
   end
 
   defp fix_part2(grid) do
-    grid = fix(grid, &mend_part2/2)
+    grid = fix_part1(grid)
 
     Enum.flat_map(grid, fn {pos, conn} ->
       if conn != @damaged do
@@ -133,20 +143,10 @@ defmodule Day09 do
     end
   end
 
-  defp fix(grid, mend) do
-    case do_fix(grid, mend) do
-      ^grid ->
-        grid
-
-      grid ->
-        fix(grid, mend)
-    end
-  end
-
-  defp do_fix(grid, mend) do
+  defp do_fix(grid) do
     Enum.reduce(Enum.sort(grid), grid, fn {pos, conn}, grid ->
       if conn === @damaged do
-        case mend.(grid, pos) do
+        case mend(grid, pos) do
           ^conn -> grid
           conn -> Map.put(grid, pos, conn)
         end
@@ -156,17 +156,7 @@ defmodule Day09 do
     end)
   end
 
-  defp mend_part1(grid, pos) do
-    neighbors(grid, pos)
-    |> then(fn traces ->
-      case traces do
-        [trace] -> trace
-        _traces -> @damaged
-      end
-    end)
-  end
-
-  defp mend_part2(grid, pos) do
+  defp mend(grid, pos) do
     neighbors(grid, pos)
     |> then(fn traces ->
       case traces do

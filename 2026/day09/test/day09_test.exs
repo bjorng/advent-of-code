@@ -14,13 +14,13 @@ defmodule Day09Test do
   end
 
   test "part 1 with example" do
-    #    assert Day09.part1(example()) == 50104
-    #    assert Day09.part1(example3()) === 290_521
-    #    assert Day09.part1(example2()) == 1_853_455
+    assert Day09.part1(example()) == 50104
+    assert Day09.part1(example3()) === 290_521
+    assert Day09.part1(example2()) == 1_853_455
   end
 
   test "part 1 with my input data" do
-    #    assert Day09.part1(input()) == 8_023_509_727
+    assert Day09.part1(input()) == 8_023_509_727
   end
 
   test "part 2 with example" do
@@ -29,7 +29,7 @@ defmodule Day09Test do
   end
 
   test "part 2 with my input data" do
-    #    assert Day09.part2(input()) == nil
+#    assert Day09.part2(input()) == nil
   end
 
   defp example() do
