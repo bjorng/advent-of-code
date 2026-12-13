@@ -62,20 +62,24 @@ defmodule Day09 do
     dirs = [@down, @right, @up, @left]
 
     zipped = Enum.zip(ns, dirs)
+    |> Stream.cycle
 
-    zipped = if Enum.any?(zipped, &elem(&1, 0) == 0) do
+    Enum.find_value(0..3, fn drop ->
       zipped = zipped
-      |> Stream.cycle
-
-      index = Enum.find_index(zipped, &elem(&1, 0) == 0)
-
-      zipped = zipped
-      |> Stream.drop(index)
+      |> Stream.drop(drop)
       |> Enum.take(4)
-    else
-      zipped
-    end
 
+      case blurf(zipped) do
+        @damaged ->
+          nil
+        value ->
+          value
+      end
+    end)
+    |> then(&(&1 || @damaged))
+  end
+
+  defp blurf(zipped) do
     case zipped do
       [{@obstruction, dir1}, {@obstruction, dir2} | _] ->
         dir1 ||| dir2
