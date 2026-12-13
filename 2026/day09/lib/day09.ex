@@ -10,6 +10,9 @@ defmodule Day09 do
 
   @obstruction 0
 
+  @vertical (@up ||| @down)
+  @horizontal (@left ||| @right)
+
   def part1(input) do
     grid = parse(input)
     :io.nl()
@@ -77,6 +80,14 @@ defmodule Day09 do
           state
         end
       end)
+      |> then(fn conn ->
+        if conn == @vertical or conn == @horizontal do
+          @damaged
+        else
+          conn
+        end
+      end)
+      |> dbg()
     else
       Enum.zip(ns, dirs)
       |> Enum.reduce(0, fn {conn, dir}, state ->
