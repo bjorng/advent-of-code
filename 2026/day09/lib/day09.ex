@@ -28,6 +28,8 @@ defmodule Day09 do
 
   def part2(input) do
     parse(input)
+    |> fix_part1
+#    |> tap(&IO.puts(print_grid(&1)))
     |> fix_part2
     |> tap(&IO.puts(print_grid(&1)))
     |> print_time
@@ -37,7 +39,7 @@ defmodule Day09 do
     input
     |> String.split("\n", trim: true)
     |> parse
-    |> tap(&IO.puts(print_grid(&1)))
+#    |> tap(&IO.puts(print_grid(&1)))
     |> single_circuit?
   end
 
@@ -68,38 +70,63 @@ defmodule Day09 do
   defp fix_part2(grid) do
     grid = fix_part1(grid)
 
-    Enum.flat_map(grid, fn {pos, conn} ->
+    traces = find_easiest(grid)
+
+    case traces do
+      nil ->
+        grid
+
+      {pos, traces} ->
+        Enum.find_value(traces, fn trace ->
+          grid = Map.put(grid, pos, trace)
+
+          try do
+            grid = fix_part2(grid)
+            if single_circuit?(grid), do: grid, else: nil
+          catch
+            :throw, :impossible ->
+              nil
+          end
+        end)
+    end
+  end
+
+  defp find_easiest(grid) do
+    Enum.find_value(grid, fn {pos, conn} ->
       if conn != @damaged do
-        []
+        nil
       else
         case neighbors(grid, pos) do
-          [] ->
-            []
-
-          ns ->
-            [{length(ns), pos, ns}]
+          [_, _] = ns -> {pos, ns}
+          _ -> nil
         end
       end
     end)
-    |> Enum.sort()
-    |> then(fn traces ->
-      case traces do
-        [] ->
-          grid
+    |> then(fn
+      nil ->
+        Enum.flat_map(grid, fn {pos, conn} ->
+          if conn != @damaged do
+            []
+          else
+            case neighbors(grid, pos) do
+              [] ->
+                []
 
-        [{_, pos, traces} | _] ->
-          Enum.find_value(traces, fn trace ->
-            grid = Map.put(grid, pos, trace)
-
-            try do
-              grid = fix_part2(grid)
-              if single_circuit?(grid), do: grid, else: nil
-            catch
-              :throw, :impossible ->
-                nil
+              ns ->
+                [{length(ns), pos, ns}]
             end
-          end)
-      end
+          end
+        end)
+        |> Enum.sort()
+        |> then(fn sorted ->
+          case sorted do
+            [] -> nil
+            [{_, pos, ns} | _] -> {pos, ns}
+          end
+        end)
+
+      traces ->
+        traces
     end)
   end
 
