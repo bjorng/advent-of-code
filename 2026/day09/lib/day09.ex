@@ -61,9 +61,10 @@ defmodule Day09 do
 
     dirs = [@down, @right, @up, @left]
 
+    zipped = Enum.zip(ns, dirs)
+
     obstructions =
-      Enum.count(
-        Enum.zip(ns, dirs),
+      Enum.count(zipped,
         fn {dir, conn} ->
           (dir &&& conn) == 0
         end
@@ -72,7 +73,7 @@ defmodule Day09 do
     #    IO.inspect({{row, col}, obstructions}, label: :obstructions)
 
     if obstructions == 2 do
-      Enum.zip(ns, dirs)
+      zipped
       |> Enum.reduce(0, fn {conn, dir}, state ->
         if (dir &&& conn) == 0 do
           state ||| dir
@@ -81,15 +82,14 @@ defmodule Day09 do
         end
       end)
       |> then(fn conn ->
-        if conn == @vertical or conn == @horizontal do
+        if false and (conn == @vertical or conn == @horizontal) do
           @damaged
         else
           conn
         end
       end)
-      |> dbg()
     else
-      Enum.zip(ns, dirs)
+      zipped
       |> Enum.reduce(0, fn {conn, dir}, state ->
         if conn != @damaged && (conn &&& dir) != 0 do
           state ||| dir
