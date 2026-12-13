@@ -64,34 +64,39 @@ defmodule Day09 do
 
     dirs = [@down, @right, @up, @left]
 
-    zipped =
-      Enum.zip(ns, dirs)
-      |> Stream.cycle()
+    zipped = Enum.zip(ns, dirs)
 
-    Enum.find_value(0..3, fn drop ->
-      zipped =
-        zipped
-        |> Stream.drop(drop)
-        |> Enum.take(4)
-        |> tap(fn zipped ->
-          if {row, col} == {9, 8} do
-            #            IO.inspect(zipped)
-          end
-        end)
+    [
+      @up ||| @down,
+      @left ||| @right,
+      @up ||| @left,
+      @up ||| @right,
+      @down ||| @left,
+      @down ||| @right
+    ]
+    |> Enum.filter(fn trace ->
+      Enum.all?(zipped, fn {conn, dir} ->
+        cond do
+          conn == @damaged ->
+            true
 
-      case blurf(zipped) do
-        @damaged ->
-          nil
+          (conn &&& dir) == 0 && (trace &&& invert(dir)) == 0 ->
+            true
 
-        value ->
-          if {row, col} == {9, 8} do
-            #            IO.inspect(value)
-          end
+          (conn &&& dir) != 0 && (trace &&& invert(dir)) != 0 ->
+            true
 
-          value
+          true ->
+            false
+        end
+      end)
+    end)
+    |> then(fn traces ->
+      case traces do
+        [trace] -> trace
+        _ -> @damaged
       end
     end)
-    |> then(&(&1 || @damaged))
   end
 
   defp blurf(zipped) do
@@ -105,13 +110,13 @@ defmodule Day09 do
               (conn1 &&& dir1) != 0 && (conn2 &&& dir2) != 0 ->
                 invert(dir1) ||| invert(dir2)
 
-                obstruction?(conn1, dir1) && obstruction?(conn2, dir2) ->
+              obstruction?(conn1, dir1) && obstruction?(conn2, dir2) ->
                 dir1 ||| dir2
 
-#                (conn1 && dir1) == 0 && (conn2 &&& dir2) != 0 &&
-#                  conn3 != @damaged &&
-#                obstruction?(conn3, dir3) == 0 ->
-#                (conn2 &&& dir2) ||| invert(conn2 &&& dir2)
+              #                (conn1 && dir1) == 0 && (conn2 &&& dir2) != 0 &&
+              #                  conn3 != @damaged &&
+              #                obstruction?(conn3, dir3) == 0 ->
+              #                (conn2 &&& dir2) ||| invert(conn2 &&& dir2)
 
               true ->
                 @damaged
@@ -155,7 +160,7 @@ defmodule Day09 do
 
   defp obstruction?(conn, dir) do
     conn == @obstruction ||
-    ((conn &&& dir) == 0 && (conn &&& bnot(dir)) != 0)
+      ((conn &&& dir) == 0 && (conn &&& bnot(dir)) != 0)
   end
 
   defp rot(@up), do: @left
