@@ -4,17 +4,17 @@ defmodule Day09Test do
 
   test "part 1 with example" do
     assert Day09.part1(example()) == 50104
-    assert Day09.part1(example3()) === 290521
-    assert Day09.part1(example2()) == 1853455
+    assert Day09.part1(example3()) === 290_521
+    assert Day09.part1(example2()) == 1_853_455
   end
 
   test "part 1 with my input data" do
-    assert Day09.part1(input()) == 8023509727
+    assert Day09.part1(input()) == 8_023_509_727
   end
 
   test "part 2 with example" do
-    assert Day09.part2(example3()) == 662985
-    assert Day09.part2(example2()) == 2663193
+    assert Day09.part2(example3()) == 662_985
+    assert Day09.part2(example2()) == 2_663_193
   end
 
   test "part 2 with my input data" do

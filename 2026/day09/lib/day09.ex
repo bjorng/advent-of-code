@@ -17,32 +17,30 @@ defmodule Day09 do
   end
 
   def part2(input) do
-    grid = parse(input)
-    grid = fix(grid, &mend_part2/2)
-
-#    print_grid(grid)
-#    |> tap(&IO.puts(&1))
-
-    print_time(grid)
+    parse(input)
+    |> fix(&mend_part2/2)
+    |> print_time
   end
-
 
   defp print_time(grid) do
     grid
-    |> Enum.sort
+    |> Enum.sort()
     |> Enum.map(fn {{row, col}, conn} ->
       (1 + row + 1000 * col) * conn_print_time(conn)
     end)
-    |> Enum.sum
+    |> Enum.sum()
   end
 
   defp conn_print_time(conn) do
-    map = %{@up ||| @down => 2,
-            @left ||| @right => 3,
-            @down ||| @right => 5,
-            @down ||| @left => 7,
-            @up ||| @right => 11,
-            @up ||| @left => 13}
+    map = %{
+      (@up ||| @down) => 2,
+      (@left ||| @right) => 3,
+      (@down ||| @right) => 5,
+      (@down ||| @left) => 7,
+      (@up ||| @right) => 11,
+      (@up ||| @left) => 13
+    }
+
     Map.get(map, conn, 0)
   end
 
@@ -83,7 +81,9 @@ defmodule Day09 do
     neighbors(grid, pos)
     |> then(fn traces ->
       case traces do
-        [trace] -> trace
+        [trace] ->
+          trace
+
         _traces ->
           @damaged
       end
