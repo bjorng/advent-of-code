@@ -74,15 +74,14 @@ defmodule Day09 do
 
     case traces do
       nil ->
-        grid
+        if single_circuit?(grid), do: grid, else: nil
 
       {pos, traces} ->
         Enum.find_value(traces, fn trace ->
           grid = Map.put(grid, pos, trace)
 
           try do
-            grid = fix_part2(grid)
-            if single_circuit?(grid), do: grid, else: nil
+            fix_part2(grid)
           catch
             :throw, :impossible ->
               nil
