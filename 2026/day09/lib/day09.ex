@@ -22,7 +22,7 @@ defmodule Day09 do
     :io.nl()
 
     print_grid(grid)
-    |> IO.puts()
+    |> tap(&IO.puts(&1))
   end
 
   defp fix(grid) do
@@ -33,7 +33,6 @@ defmodule Day09 do
         grid
 
       grid ->
-        print_grid(grid) |> IO.puts()
         fix(grid)
     end
   end
@@ -75,8 +74,8 @@ defmodule Day09 do
         |> Stream.drop(drop)
         |> Enum.take(4)
         |> tap(fn zipped ->
-          if {row, col} == {7, 8} do
-            IO.inspect(zipped)
+          if {row, col} == {9, 8} do
+#            IO.inspect(zipped)
           end
         end)
 
@@ -85,8 +84,8 @@ defmodule Day09 do
           nil
 
         value ->
-          if {row, col} == {7, 8} do
-            IO.inspect(value)
+          if {row, col} == {9, 8} do
+#            IO.inspect(value)
           end
 
           value
@@ -108,6 +107,11 @@ defmodule Day09 do
             cond do
               (conn1 &&& dir1) != 0 && (conn2 &&& dir2) != 0 ->
                 invert(dir1) ||| invert(dir2)
+
+              (conn1 &&& dir1) == 0 && (conn2 &&& dir2) != 0 &&
+                conn3 != @damaged &&
+                  (conn3 &&& dir3) == 0 ->
+                (conn2 &&& dir2) ||| invert(conn2 &&& dir2)
 
               true ->
                 @damaged
@@ -135,6 +139,7 @@ defmodule Day09 do
                   true ->
                     @damaged
                 end
+
               true ->
                 @damaged
             end
@@ -228,5 +233,6 @@ defmodule Day09 do
         | ~c"\n"
       ]
     end
+    |> then(&:erlang.iolist_to_binary/1)
   end
 end
