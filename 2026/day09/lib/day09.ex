@@ -23,6 +23,14 @@ defmodule Day09 do
     |> print_time
   end
 
+  def loop(input) do
+    input
+    |> String.split("\n", trim: true)
+    |> parse
+    |> tap(&IO.puts(print_grid(&1)))
+    |> single_circuit?
+  end
+
   defp print_time(grid) do
     grid
     |> Enum.sort()
@@ -66,19 +74,63 @@ defmodule Day09 do
       case traces do
         [] ->
           grid
+
         [{_, pos, traces} | _] ->
           Enum.find_value(traces, fn trace ->
             grid = Map.put(grid, pos, trace)
+
             try do
-              fix_part2(grid)
+              grid = fix_part2(grid)
+              if single_circuit?(grid), do: grid, else: nil
             catch
               :throw, :impossible ->
                 nil
             end
           end)
-          |> then(&fix_part2(&1))
       end
     end)
+  end
+
+  defp single_circuit?(nil), do: nil
+
+  defp single_circuit?(grid) do
+    seen = MapSet.new()
+    pos = {0, 0}
+    {count, _} = count_reachable(grid, pos, seen)
+    expected = Enum.count(grid, &elem(&1, 1) != @obstruction)
+    count == expected
+  end
+
+  defp count_reachable(grid, {row, col} = pos, seen) do
+    case MapSet.member?(seen, pos) do
+      true ->
+        {0, seen}
+
+      false ->
+        seen = MapSet.put(seen, pos)
+        trace = Map.get(grid, pos, @obstruction)
+        if trace == @obstruction do
+          throw(:impossible)
+        else
+          [@up, @left, @down, @right]
+          |> Enum.reduce({1, seen}, fn dir, {sum, seen} ->
+            if (trace &&& dir) == 0 do
+              {sum, seen}
+            else
+              neighbor =
+                case dir do
+                  @up -> {row - 1, col}
+                  @down -> {row + 1, col}
+                  @left -> {row, col - 1}
+                  @right -> {row, col + 1}
+                end
+
+              {new_sum, seen} = count_reachable(grid, neighbor, seen)
+              {sum + new_sum, seen}
+            end
+          end)
+        end
+    end
   end
 
   defp fix(grid, mend) do
