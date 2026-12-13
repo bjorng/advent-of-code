@@ -10,8 +10,8 @@ defmodule Day09 do
 
   @obstruction 0
 
-  @vertical (@up ||| @down)
-  @horizontal (@left ||| @right)
+  @vertical @up ||| @down
+  @horizontal @left ||| @right
 
   def part1(input) do
     grid = parse(input)
@@ -61,17 +61,20 @@ defmodule Day09 do
 
     dirs = [@down, @right, @up, @left]
 
-    zipped = Enum.zip(ns, dirs)
-    |> Stream.cycle
+    zipped =
+      Enum.zip(ns, dirs)
+      |> Stream.cycle()
 
     Enum.find_value(0..3, fn drop ->
-      zipped = zipped
-      |> Stream.drop(drop)
-      |> Enum.take(4)
+      zipped =
+        zipped
+        |> Stream.drop(drop)
+        |> Enum.take(4)
 
       case blurf(zipped) do
         @damaged ->
           nil
+
         value ->
           value
       end
@@ -80,14 +83,16 @@ defmodule Day09 do
   end
 
   defp blurf(zipped) do
-    case zipped do
-      [{conn1, dir1}, {conn2, dir2} | _] ->
-        if (conn1 &&& dir1) == 0 && (conn2 &&& dir2) == 0 do
-          dir1 ||| dir2
-        else
-          @damaged
-        end
-      _ ->
+    [{conn1, dir1}, {conn2, dir2}, {conn3, dir3} | _] = zipped
+
+    cond do
+      (conn1 &&& dir1) == 0 && (conn2 &&& dir2) == 0 ->
+        dir1 ||| dir2
+
+      conn1 != @damaged && conn3 != @damaged && (conn1 &&& dir1) != 0 && (conn3 &&& dir3) != 0 ->
+        dir1 ||| dir3
+
+      true ->
         @damaged
     end
   end
