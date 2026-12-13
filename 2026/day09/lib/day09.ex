@@ -27,6 +27,7 @@ defmodule Day09 do
   end
 
   def part2(input) do
+    Process.put(:counter, 0)
     parse(input)
     |> fix_part1
     |> tap(&IO.puts(print_grid(&1)))
@@ -74,6 +75,11 @@ defmodule Day09 do
 
     case traces do
       nil ->
+        counter = Process.get(:counter)
+        Process.put(:counter, counter + 1)
+        if rem(counter, 100) === 0 do
+          :io.format("\r~p   ", [counter])
+        end
         if single_circuit?(grid), do: grid, else: nil
 
       {pos, traces} ->
