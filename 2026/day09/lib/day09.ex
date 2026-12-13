@@ -43,11 +43,13 @@ defmodule Day09 do
 
   defp print_time(grid) do
     grid
-    |> Enum.sort()
-    |> Enum.map(fn {{row, col}, conn} ->
-      (1 + row + 1000 * col) * conn_print_time(conn)
+    |> Enum.sum_by(fn
+      {:expected, _} ->
+        0
+
+      {{row, col}, conn} ->
+        (1 + row + 1000 * col) * conn_print_time(conn)
     end)
-    |> Enum.sum()
   end
 
   defp conn_print_time(conn) do
@@ -107,7 +109,7 @@ defmodule Day09 do
     seen = MapSet.new()
     pos = {0, 0}
     {count, _} = count_reachable(grid, pos, seen)
-    expected = Enum.count(grid, &elem(&1, 1) != @obstruction)
+    expected = Map.get(grid, :expected)
     count == expected
   end
 
@@ -119,6 +121,7 @@ defmodule Day09 do
       false ->
         seen = MapSet.put(seen, pos)
         trace = Map.get(grid, pos, @obstruction)
+
         if trace == @obstruction do
           throw(:impossible)
         else
@@ -257,9 +260,14 @@ defmodule Day09 do
        end}
     end)
     |> Map.new()
+    |> then(fn grid ->
+      expected = Enum.count(grid, &(elem(&1, 1) != @obstruction))
+      Map.put(grid, :expected, expected)
+    end)
   end
 
   def print_grid(grid) do
+    grid = Map.delete(grid, :expected)
     {{max_row, _}, _} = Enum.max_by(grid, fn {{row, _}, _} -> row end)
     {{_, max_col}, _} = Enum.max_by(grid, fn {{_, col}, _} -> col end)
 
