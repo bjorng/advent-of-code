@@ -101,37 +101,8 @@ defmodule Day09 do
       if conn != @damaged do
         nil
       else
-        case neighbors(grid, pos) do
-          [_, _] = ns -> {pos, ns}
-          _ -> nil
-        end
+        {pos, neighbors(grid, pos)}
       end
-    end)
-    |> then(fn
-      nil ->
-        Enum.flat_map(grid, fn {pos, conn} ->
-          if conn != @damaged do
-            []
-          else
-            case neighbors(grid, pos) do
-              [] ->
-                []
-
-              ns ->
-                [{length(ns), pos, ns}]
-            end
-          end
-        end)
-        |> Enum.sort()
-        |> then(fn sorted ->
-          case sorted do
-            [] -> nil
-            [{_, pos, ns} | _] -> {pos, ns}
-          end
-        end)
-
-      traces ->
-        traces
     end)
   end
 
