@@ -83,11 +83,20 @@ defmodule Day09 do
   end
 
   defp blurf(zipped) do
-    [{conn1, dir1}, {conn2, dir2}, {conn3, dir3} | _] = zipped
+    [{conn1, dir1}, {conn2, dir2}, {conn3, dir3}, {conn4, _dir4}] = zipped
 
     cond do
       (conn1 &&& dir1) == 0 && (conn2 &&& dir2) == 0 ->
         dir1 ||| dir2
+
+      conn1 == @damaged ->
+        cond do
+          (conn2 &&& dir2) == 0 && conn3 != @damaged && (conn3 &&& dir3) != 0 && conn4 != @damaged ->
+            dir1 ||| invert(dir1)
+
+          true ->
+            @damaged
+        end
 
       conn1 != @damaged ->
         cond do
@@ -115,9 +124,6 @@ defmodule Day09 do
           true ->
             @damaged
         end
-
-      true ->
-        @damaged
     end
   end
 
