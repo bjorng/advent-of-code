@@ -11,14 +11,21 @@ defmodule Day09 do
   @obstruction 0
 
   def part1(input) do
+    parse(input)
+    |> fix(&mend_part1/2)
+    |> print_time
+  end
+
+  def part2(input) do
     grid = parse(input)
-    grid = fix(grid)
+    grid = fix(grid, &mend_part2/2)
 
 #    print_grid(grid)
 #    |> tap(&IO.puts(&1))
 
     print_time(grid)
   end
+
 
   defp print_time(grid) do
     grid
@@ -39,20 +46,20 @@ defmodule Day09 do
     Map.get(map, conn, 0)
   end
 
-  defp fix(grid) do
-    case do_fix(grid) do
+  defp fix(grid, mend) do
+    case do_fix(grid, mend) do
       ^grid ->
         grid
 
       grid ->
-        fix(grid)
+        fix(grid, mend)
     end
   end
 
-  defp do_fix(grid) do
+  defp do_fix(grid, mend) do
     Enum.reduce(Enum.sort(grid), grid, fn {pos, conn}, grid ->
       if conn === @damaged do
-        case mend(grid, pos) do
+        case mend.(grid, pos) do
           ^conn -> grid
           conn -> Map.put(grid, pos, conn)
         end
@@ -62,8 +69,25 @@ defmodule Day09 do
     end)
   end
 
-  defp mend(grid, pos) do
+  defp mend_part1(grid, pos) do
     neighbors(grid, pos)
+    |> then(fn traces ->
+      case traces do
+        [trace] -> trace
+        _traces -> @damaged
+      end
+    end)
+  end
+
+  defp mend_part2(grid, pos) do
+    neighbors(grid, pos)
+    |> then(fn traces ->
+      case traces do
+        [trace] -> trace
+        _traces ->
+          @damaged
+      end
+    end)
   end
 
   defp neighbors(grid, {row, col}) do
@@ -103,22 +127,12 @@ defmodule Day09 do
         end
       end)
     end)
-    |> then(fn traces ->
-      case traces do
-        [trace] -> trace
-        _ -> @damaged
-      end
-    end)
   end
 
   defp invert(@up), do: @down
   defp invert(@down), do: @up
   defp invert(@left), do: @right
   defp invert(@right), do: @left
-
-  def part2(input) do
-    parse(input)
-  end
 
   defp parse(input) do
     parse_grid(input)
