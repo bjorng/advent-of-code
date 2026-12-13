@@ -75,7 +75,7 @@ defmodule Day09 do
         |> Enum.take(4)
         |> tap(fn zipped ->
           if {row, col} == {9, 8} do
-#            IO.inspect(zipped)
+            #            IO.inspect(zipped)
           end
         end)
 
@@ -85,7 +85,7 @@ defmodule Day09 do
 
         value ->
           if {row, col} == {9, 8} do
-#            IO.inspect(value)
+            #            IO.inspect(value)
           end
 
           value
@@ -98,9 +98,6 @@ defmodule Day09 do
     [{conn1, dir1}, {conn2, dir2}, {conn3, dir3}, {conn4, _dir4}] = zipped
 
     cond do
-      (conn1 &&& dir1) == 0 && (conn2 &&& dir2) == 0 ->
-        dir1 ||| dir2
-
       conn1 != @damaged ->
         cond do
           conn2 != @damaged ->
@@ -108,10 +105,13 @@ defmodule Day09 do
               (conn1 &&& dir1) != 0 && (conn2 &&& dir2) != 0 ->
                 invert(dir1) ||| invert(dir2)
 
-              (conn1 &&& dir1) == 0 && (conn2 &&& dir2) != 0 &&
-                conn3 != @damaged &&
-                  (conn3 &&& dir3) == 0 ->
-                (conn2 &&& dir2) ||| invert(conn2 &&& dir2)
+                obstruction?(conn1, dir1) && obstruction?(conn2, dir2) ->
+                dir1 ||| dir2
+
+#                (conn1 && dir1) == 0 && (conn2 &&& dir2) != 0 &&
+#                  conn3 != @damaged &&
+#                obstruction?(conn3, dir3) == 0 ->
+#                (conn2 &&& dir2) ||| invert(conn2 &&& dir2)
 
               true ->
                 @damaged
@@ -151,6 +151,11 @@ defmodule Day09 do
       true ->
         @damaged
     end
+  end
+
+  defp obstruction?(conn, dir) do
+    conn == @obstruction ||
+    ((conn &&& dir) == 0 && (conn &&& bnot(dir)) != 0)
   end
 
   defp rot(@up), do: @left
