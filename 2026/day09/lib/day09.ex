@@ -109,43 +109,42 @@ defmodule Day09 do
   defp single_circuit?(nil), do: nil
 
   defp single_circuit?(grid) do
-    seen = MapSet.new()
-    pos = {0, 0}
-    {count, _} = count_reachable(grid, pos, seen)
+    from = {0, 0}
+    pos = {0, 1}
+    count = count_reachable(grid, pos, from, 1)
     expected = Map.get(grid, :expected)
     count == expected
   end
 
-  defp count_reachable(grid, {row, col} = pos, seen) do
-    case MapSet.member?(seen, pos) do
-      true ->
-        {0, seen}
+  defp count_reachable(_, {0, 0}, _from, count), do: count
 
-      false ->
-        seen = MapSet.put(seen, pos)
-        trace = Map.get(grid, pos, @obstruction)
-
-        if trace == @obstruction do
-          throw(:impossible)
+  defp count_reachable(grid, {row, col} = pos, from, count) do
+    trace = Map.get(grid, pos)
+    if trace == @obstruction or trace == @damaged do
+      count
+    else
+      [@up, @left, @down, @right]
+      |> Enum.find_value(fn dir ->
+        if (trace &&& dir) == 0 do
+          false
         else
-          [@up, @left, @down, @right]
-          |> Enum.reduce({1, seen}, fn dir, {sum, seen} ->
-            if (trace &&& dir) == 0 do
-              {sum, seen}
-            else
-              neighbor =
-                case dir do
-                  @up -> {row - 1, col}
-                  @down -> {row + 1, col}
-                  @left -> {row, col - 1}
-                  @right -> {row, col + 1}
-                end
-
-              {new_sum, seen} = count_reachable(grid, neighbor, seen)
-              {sum + new_sum, seen}
+          next =
+            case dir do
+              @up -> {row - 1, col}
+              @down -> {row + 1, col}
+              @left -> {row, col - 1}
+              @right -> {row, col + 1}
             end
-          end)
+          if next !== from, do: next, else: false
         end
+      end)
+      |> then(fn next ->
+        if is_nil(next) do
+          count
+        else
+          count_reachable(grid, next, pos, count + 1)
+        end
+      end)
     end
   end
 
