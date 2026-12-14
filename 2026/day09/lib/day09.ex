@@ -69,8 +69,6 @@ defmodule Day09 do
   end
 
   defp fix_part2(grid) do
-    grid = fix_part1(grid)
-
     traces = find_easiest(grid)
 
     case traces do
@@ -83,8 +81,10 @@ defmodule Day09 do
         if single_circuit?(grid), do: grid, else: nil
 
       {pos, traces} ->
+        part = blurf(grid, pos)
         Enum.find_value(traces, fn trace ->
           grid = Map.put(grid, pos, trace)
+          grid = fix_sub_grid(grid, part)
 
           try do
             fix_part2(grid)
@@ -104,6 +104,49 @@ defmodule Day09 do
         {pos, neighbors(grid, pos)}
       end
     end)
+  end
+
+  defp fix_sub_grid(grid, part) do
+    case do_fix_sub_grid(grid, part) do
+      ^grid -> grid
+      grid -> fix_sub_grid(grid, part)
+    end
+  end
+
+  defp do_fix_sub_grid(grid, part) do
+    Enum.reduce(part, grid, fn pos, grid ->
+      conn = Map.fetch!(grid, pos)
+      if conn === @damaged do
+        case mend(grid, pos) do
+          ^conn -> grid
+          conn -> Map.put(grid, pos, conn)
+        end
+      else
+        grid
+      end
+    end)
+  end
+
+  defp blurf(grid, pos) do
+    blurf(grid, pos, MapSet.new())
+  end
+
+  defp blurf(grid, pos, seen) do
+    if MapSet.member?(seen, pos) do
+      seen
+    else
+      case Map.get(grid, pos) do
+        @damaged ->
+          seen = MapSet.put(seen, pos)
+          {row, col} = pos
+          [{row - 1, col}, {row, col - 1}, {row + 1, col}, {row, col + 1}]
+          |> Enum.reduce(seen, fn pos, seen ->
+            blurf(grid, pos, seen)
+          end)
+        trace ->
+          seen
+      end
+    end
   end
 
   defp single_circuit?(nil), do: nil
@@ -149,7 +192,7 @@ defmodule Day09 do
   end
 
   defp do_fix(grid) do
-    Enum.reduce(Enum.sort(grid), grid, fn {pos, conn}, grid ->
+    Enum.reduce(grid, grid, fn {pos, conn}, grid ->
       if conn === @damaged do
         case mend(grid, pos) do
           ^conn -> grid
