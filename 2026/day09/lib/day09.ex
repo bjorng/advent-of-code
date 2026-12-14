@@ -69,24 +69,28 @@ defmodule Day09 do
   end
 
   defp fix_part2(grid) do
-    traces = find_easiest(grid)
+    pos = Enum.find(grid, fn {_pos, conn} ->
+      conn == @damaged
+    end)
 
-    case traces do
+    case pos do
       nil ->
         counter = Process.get(:counter)
         Process.put(:counter, counter + 1)
-        if rem(counter, 100) === 0 do
-          :io.format("\r~p   ", [counter])
+        if rem(counter, 1000) === 0 do
+          :io.format("\r~p  ", [counter])
         end
         if single_circuit?(grid), do: grid, else: nil
 
-      {pos, traces} ->
+      {pos, _} ->
         part = blurf(grid, pos)
+        pos = Enum.min(part)
+        traces = neighbors(grid, pos)
         Enum.find_value(traces, fn trace ->
           grid = Map.put(grid, pos, trace)
-          grid = fix_sub_grid(grid, part)
 
           try do
+            grid = fix_sub_grid(grid, part)
             fix_part2(grid)
           catch
             :throw, :impossible ->
@@ -94,16 +98,6 @@ defmodule Day09 do
           end
         end)
     end
-  end
-
-  defp find_easiest(grid) do
-    Enum.find_value(grid, fn {pos, conn} ->
-      if conn != @damaged do
-        nil
-      else
-        {pos, neighbors(grid, pos)}
-      end
-    end)
   end
 
   defp fix_sub_grid(grid, part) do
@@ -143,7 +137,7 @@ defmodule Day09 do
           |> Enum.reduce(seen, fn pos, seen ->
             blurf(grid, pos, seen)
           end)
-        trace ->
+        _trace ->
           seen
       end
     end
