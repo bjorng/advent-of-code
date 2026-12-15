@@ -30,6 +30,7 @@ defmodule Day09 do
     parse(input)
     |> tap(&IO.puts(print_grid(&1)))
     |> fix_part1
+    |> pre_fix_part2
     |> tap(&Process.put(:printed, print_grid(&1)))
     |> fix_part2
     |> tap(&IO.puts(print_grid(&1)))
@@ -69,6 +70,50 @@ defmodule Day09 do
 
   defp conn_print_time([_, _ | _]), do: 0
 
+  defp pre_fix_part2(grid) do
+    positions =
+      Enum.filter(grid, fn
+        {:expected, _} ->
+          nil
+
+        {_pos, trace} ->
+          case trace do
+            [_] -> false
+            [_, _ | _] -> true
+          end
+      end)
+
+    Enum.map(positions, fn {pos, _} ->
+      traces = neighbors(grid, pos)
+      part = blurf(grid, pos)
+
+      Enum.filter(traces, fn trace ->
+        grid = Map.put(grid, pos, [trace])
+
+        try do
+          grid = fix_sub_grid(grid, part)
+          potential_circuit?(grid, pos, trace)
+        catch
+          :throw, :impossible ->
+            nil
+        end
+      end)
+      |> then(fn traces ->
+        {pos, traces}
+      end)
+    end)
+    |> then(fn fixed ->
+      IO.inspect fixed
+      Enum.each(fixed, fn {pos, fix} ->
+        orig = Map.get(grid, pos)
+        if orig !== fix do
+          IO.inspect {pos, orig, fix}
+        end
+      end)
+      Map.merge(grid, Map.new(fixed))
+    end)
+  end
+
   defp fix_part2(grid) do
     pos =
       Enum.find(grid, fn
@@ -95,7 +140,7 @@ defmodule Day09 do
             left = Process.get(:printed)
             right = print_grid(grid)
             Process.put(:printed, right)
-            IO.write([IO.ANSI.clear(), "\n", RedDiff.mark(left, right)])
+            IO.write([IO.ANSI.clear(), "\n", RedDiff.mark(right, left)])
           end
 
           :io.format("\r~p  ", [counter])
@@ -166,7 +211,10 @@ defmodule Day09 do
             blurf(grid, pos, seen)
           end)
 
-        _trace ->
+        [_] ->
+          seen
+
+        nil ->
           seen
       end
     end
@@ -431,6 +479,7 @@ defmodule RedDiff do
   Assumes ASCII, equal byte size, and line breaks at the same offsets.
   Returns iodata; hand it straight to `IO.write/1`.
   """
+  def mark(left, right) when left === right, do: left
   def mark(left, right) when is_binary(left) and is_binary(right) do
     size = byte_size(left)
 
