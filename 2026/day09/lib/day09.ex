@@ -6,8 +6,6 @@ defmodule Day09 do
   @down 4
   @right 8
 
-  @damaged 15
-
   @obstruction 0
 
   def part1(input) do
@@ -30,6 +28,7 @@ defmodule Day09 do
     Process.put(:counter, 0)
 
     parse(input)
+    |> tap(&IO.puts(print_grid(&1)))
     |> fix_part1
     |> tap(&Process.put(:printed, print_grid(&1)))
     |> fix_part2
@@ -55,7 +54,7 @@ defmodule Day09 do
     end)
   end
 
-  defp conn_print_time(conn) do
+  defp conn_print_time([conn]) do
     map = %{
       (@up ||| @down) => 2,
       (@left ||| @right) => 3,
@@ -68,10 +67,19 @@ defmodule Day09 do
     Map.get(map, conn, 0)
   end
 
+  defp conn_print_time([_, _ | _]), do: 0
+
   defp fix_part2(grid) do
     pos =
-      Enum.find(grid, fn {_pos, conn} ->
-        conn == @damaged
+      Enum.find(grid, fn
+        {:expected, _} ->
+          nil
+
+        {_pos, trace} ->
+          case trace do
+            [_] -> false
+            [_, _ | _] -> true
+          end
       end)
 
     case pos do
@@ -98,18 +106,14 @@ defmodule Day09 do
         traces = neighbors(grid, pos)
 
         Enum.find_value(traces, fn trace ->
-          grid = Map.put(grid, pos, trace)
+          grid = Map.put(grid, pos, [trace])
 
           try do
             grid = fix_sub_grid(grid, part)
 
             if potential_circuit?(grid, pos, trace) do
-              #              IO.inspect {:potential, pos, trace}
-              #              IO.puts print_grid(grid)
               fix_part2(grid)
             else
-              #              IO.inspect {:impossible, pos, trace}
-              #              IO.puts print_grid(grid)
               nil
             end
           catch
@@ -131,13 +135,15 @@ defmodule Day09 do
     Enum.reduce(part, grid, fn pos, grid ->
       conn = Map.fetch!(grid, pos)
 
-      if conn === @damaged do
-        case mend(grid, pos) do
-          ^conn -> grid
-          conn -> Map.put(grid, pos, conn)
-        end
-      else
-        grid
+      case conn do
+        [_] ->
+          grid
+
+        [_, _ | _] ->
+          case mend(grid, pos) do
+            ^conn -> grid
+            conn when is_list(conn) -> Map.put(grid, pos, conn)
+          end
       end
     end)
   end
@@ -151,7 +157,7 @@ defmodule Day09 do
       seen
     else
       case Map.get(grid, pos) do
-        @damaged ->
+        [_, _ | _] ->
           seen = MapSet.put(seen, pos)
           {row, col} = pos
 
@@ -197,7 +203,11 @@ defmodule Day09 do
   defp single_circuit?(grid) do
     from = {0, 0}
     pos = {0, 1}
-    count = count_reachable(grid, pos, from, from, 1)
+
+    count =
+      count_reachable(grid, pos, from, from, 1)
+      |> IO.inspect()
+
     expected = Map.get(grid, :expected)
     count == expected
   end
@@ -205,55 +215,71 @@ defmodule Day09 do
   defp count_reachable(grid, to, _from, to, count) do
     trace = Map.get(grid, to)
 
-    if trace == @obstruction or trace == @damaged do
-      nil
-    else
-      count
+    case trace do
+      #      [@obstruction] ->
+      #        nil
+
+      #      [_, _ | _] ->
+      #        nil
+
+      _ ->
+        count
     end
   end
 
   defp count_reachable(grid, {row, col} = pos, from, to, count) do
     trace = Map.get(grid, pos)
 
-    if trace == @obstruction or trace == @damaged do
-      nil
-    else
-      [@up, @left, @down, @right]
-      |> Enum.find_value(fn dir ->
-        if (trace &&& dir) == 0 do
-          nil
-        else
-          next =
-            case dir do
-              @up -> {row - 1, col}
-              @down -> {row + 1, col}
-              @left -> {row, col - 1}
-              @right -> {row, col + 1}
-            end
+    case trace do
+      [@obstruction] ->
+        nil
 
-          if next !== from, do: next, else: false
-        end
-      end)
-      |> then(fn next ->
-        if is_nil(next) do
-          nil
-        else
-          count_reachable(grid, next, pos, to, count + 1)
-        end
-      end)
+      [_, _ | _] ->
+        nil
+
+      [conn] when is_integer(conn) ->
+        [@up, @left, @down, @right]
+        |> Enum.find_value(fn dir ->
+          if (conn &&& dir) == 0 do
+            nil
+          else
+            next =
+              case dir do
+                @up -> {row - 1, col}
+                @down -> {row + 1, col}
+                @left -> {row, col - 1}
+                @right -> {row, col + 1}
+              end
+
+            if next !== from, do: next, else: nil
+          end
+        end)
+        |> then(fn next ->
+          if is_nil(next) do
+            nil
+          else
+            count_reachable(grid, next, pos, to, count + 1)
+          end
+        end)
     end
   end
 
   defp do_fix(grid) do
-    Enum.reduce(grid, grid, fn {pos, conn}, grid ->
-      if conn === @damaged do
-        case mend(grid, pos) do
-          ^conn -> grid
-          conn -> Map.put(grid, pos, conn)
-        end
-      else
+    Enum.reduce(grid, grid, fn
+      {:expected, _}, grid ->
         grid
-      end
+
+      {pos, conn}, grid ->
+        case conn do
+          [_] ->
+            grid
+
+          [_, _ | _] ->
+            case mend(grid, pos) do
+              ^conn -> grid
+              conn when is_list(conn) -> Map.put(grid, pos, conn)
+            end
+        end
     end)
   end
 
@@ -264,50 +290,41 @@ defmodule Day09 do
         [] ->
           throw(:impossible)
 
-        [trace] ->
-          trace
-
-        _traces ->
-          @damaged
+        traces when is_list(traces) ->
+          traces
       end
     end)
   end
 
   defp neighbors(grid, {row, col}) do
     ns = [
-      Map.get(grid, {row - 1, col}, @obstruction),
-      Map.get(grid, {row, col - 1}, @obstruction),
-      Map.get(grid, {row + 1, col}, @obstruction),
-      Map.get(grid, {row, col + 1}, @obstruction)
+      Map.get(grid, {row - 1, col}, [@obstruction]),
+      Map.get(grid, {row, col - 1}, [@obstruction]),
+      Map.get(grid, {row + 1, col}, [@obstruction]),
+      Map.get(grid, {row, col + 1}, [@obstruction])
     ]
 
     dirs = [@down, @right, @up, @left]
 
     zipped = Enum.zip(ns, dirs)
 
-    [
-      @up ||| @down,
-      @left ||| @right,
-      @up ||| @left,
-      @up ||| @right,
-      @down ||| @left,
-      @down ||| @right
-    ]
+    Map.fetch!(grid, {row, col})
     |> Enum.filter(fn trace ->
-      Enum.all?(zipped, fn {conn, dir} ->
-        cond do
-          conn == @damaged ->
-            true
+      Enum.all?(zipped, fn
+        {[conn], dir} ->
+          cond do
+            (conn &&& dir) == 0 && (trace &&& invert(dir)) == 0 ->
+              true
 
-          (conn &&& dir) == 0 && (trace &&& invert(dir)) == 0 ->
-            true
+            (conn &&& dir) != 0 && (trace &&& invert(dir)) != 0 ->
+              true
 
-          (conn &&& dir) != 0 && (trace &&& invert(dir)) != 0 ->
-            true
+            true ->
+              false
+          end
 
-          true ->
-            false
-        end
+        {[_, _ | _], _dir} ->
+          true
       end)
     end)
   end
@@ -323,14 +340,13 @@ defmodule Day09 do
 
   defp grid_chars() do
     %{
-      @obstruction => ?\#,
-      @damaged => ?.,
-      (@up ||| @down) => ?|,
-      (@left ||| @right) => ?-,
-      (@down ||| @right) => ?F,
-      (@down ||| @left) => ?7,
-      (@up ||| @right) => ?L,
-      (@up ||| @left) => ?J
+      [@obstruction] => ?\#,
+      [@up ||| @down] => ?|,
+      [@left ||| @right] => ?-,
+      [@down ||| @right] => ?F,
+      [@down ||| @left] => ?7,
+      [@up ||| @right] => ?L,
+      [@up ||| @left] => ?J
     }
   end
 
@@ -347,19 +363,41 @@ defmodule Day09 do
     |> Enum.map(fn {pos, char} ->
       {pos,
        case char do
-         ?\# -> @obstruction
-         ?. -> @damaged
-         ?| -> @up ||| @down
-         ?- -> @left ||| @right
-         ?F -> @down ||| @right
-         ?7 -> @down ||| @left
-         ?L -> @up ||| @right
-         ?J -> @up ||| @left
+         ?. ->
+           [
+             @up ||| @down,
+             @left ||| @right,
+             @up ||| @left,
+             @up ||| @right,
+             @down ||| @left,
+             @down ||| @right
+           ]
+
+         ?\# ->
+           [@obstruction]
+
+         ?| ->
+           [@up ||| @down]
+
+         ?- ->
+           [@left ||| @right]
+
+         ?F ->
+           [@down ||| @right]
+
+         ?7 ->
+           [@down ||| @left]
+
+         ?L ->
+           [@up ||| @right]
+
+         ?J ->
+           [@up ||| @left]
        end}
     end)
     |> Map.new()
     |> then(fn grid ->
-      expected = Enum.count(grid, &(elem(&1, 1) != @obstruction))
+      expected = Enum.count(grid, &(elem(&1, 1) != [@obstruction]))
       Map.put(grid, :expected, expected)
     end)
   end
@@ -374,7 +412,7 @@ defmodule Day09 do
     for row <- 0..max_row do
       [
         for col <- 0..max_col do
-          Map.fetch!(map, Map.fetch!(grid, {row, col}))
+          Map.get(map, Map.fetch!(grid, {row, col}), ?.)
         end
         | ~c"\n"
       ]
