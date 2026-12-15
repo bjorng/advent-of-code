@@ -29,7 +29,8 @@ defmodule Day09 do
 
     parse(input)
     |> fixpoint(fn grid ->
-      grid |> fix_part1
+      grid
+      |> fix_part1
       |> pre_fix_part2
     end)
     |> print_time
@@ -75,7 +76,7 @@ defmodule Day09 do
       end)
 
     Enum.map(positions, fn {pos, _} ->
-      traces = neighbors(grid, pos)
+      traces = filter_traces(grid, pos)
       part = blurf(grid, pos)
 
       Enum.filter(traces, fn trace ->
@@ -99,25 +100,41 @@ defmodule Day09 do
   end
 
   defp fix_sub_grid(grid, part) do
-    case do_fix_sub_grid(grid, part) do
-      ^grid -> grid
-      grid -> fix_sub_grid(grid, part)
-    end
+    fixpoint(grid, fn grid ->
+      do_fix_sub_grid(grid, part)
+    end)
   end
 
   defp do_fix_sub_grid(grid, part) do
-    Enum.reduce(part, grid, fn pos, grid ->
-      conn = Map.fetch!(grid, pos)
+    Enum.reduce(part, grid, fn
+      :expected, grid ->
+        grid
 
-      case conn do
-        [_] ->
-          grid
+      pos, grid ->
+        conn = Map.fetch!(grid, pos)
 
-        [_, _ | _] ->
-          case mend(grid, pos) do
-            ^conn -> grid
-            conn when is_list(conn) -> Map.put(grid, pos, conn)
-          end
+        case conn do
+          [_] ->
+            grid
+
+          [_, _ | _] ->
+            case mend(grid, pos) do
+              ^conn -> grid
+              conn when is_list(conn) -> Map.put(grid, pos, conn)
+            end
+        end
+    end)
+  end
+
+  defp mend(grid, pos) do
+    filter_traces(grid, pos)
+    |> then(fn traces ->
+      case traces do
+        [] ->
+          throw(:impossible)
+
+        traces when is_list(traces) ->
+          traces
       end
     end)
   end
@@ -166,6 +183,7 @@ defmodule Day09 do
     |> then(fn pos ->
       to = {row, col}
       count = count_reachable(grid, pos, to, to, 1)
+
       if is_nil(count) do
         true
       else
@@ -216,38 +234,10 @@ defmodule Day09 do
   end
 
   defp do_fix(grid) do
-    Enum.reduce(grid, grid, fn
-      {:expected, _}, grid ->
-        grid
-
-      {pos, conn}, grid ->
-        case conn do
-          [_] ->
-            grid
-
-          [_, _ | _] ->
-            case mend(grid, pos) do
-              ^conn -> grid
-              conn when is_list(conn) -> Map.put(grid, pos, conn)
-            end
-        end
-    end)
+    do_fix_sub_grid(grid, Map.keys(grid))
   end
 
-  defp mend(grid, pos) do
-    neighbors(grid, pos)
-    |> then(fn traces ->
-      case traces do
-        [] ->
-          throw(:impossible)
-
-        traces when is_list(traces) ->
-          traces
-      end
-    end)
-  end
-
-  defp neighbors(grid, {row, col}) do
+  defp filter_traces(grid, {row, col}) do
     ns = [
       Map.get(grid, {row - 1, col}, [@obstruction]),
       Map.get(grid, {row, col - 1}, [@obstruction]),
