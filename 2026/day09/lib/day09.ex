@@ -87,7 +87,7 @@ defmodule Day09 do
             left = Process.get(:printed)
             right = print_grid(grid)
             Process.put(:printed, right)
-            IO.write(RedDiff.mark(left, right))
+            IO.write([IO.ANSI.clear(), "\n", RedDiff.mark(left, right)])
           end
 
           :io.format("\r~p  ", [counter])
@@ -384,7 +384,7 @@ defmodule Day09 do
 end
 
 defmodule RedDiff do
-  @open [IO.ANSI.bright(), IO.ANSI.red(), IO.ANSI.blink_rapid()]
+  @open [IO.ANSI.bright(), IO.ANSI.white(), IO.ANSI.red_background()]
   @reset IO.ANSI.reset()
 
   @doc """
