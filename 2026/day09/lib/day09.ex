@@ -31,7 +31,16 @@ defmodule Day09 do
     |> tap(&IO.puts(print_grid(&1)))
     |> fix_part1
     |> pre_fix_part2
+    |> fix_part1
+    |> pre_fix_part2
+    |> fix_part1
     |> tap(&Process.put(:printed, print_grid(&1)))
+    |> tap(fn grid ->
+      grid = Map.delete(grid, :expected)
+
+      Enum.count(grid, fn {_, conn} -> length(conn) > 1 end)
+      |> IO.inspect(label: :damaged)
+    end)
     |> fix_part2
     |> tap(&IO.puts(print_grid(&1)))
     |> print_time
@@ -103,13 +112,13 @@ defmodule Day09 do
       end)
     end)
     |> then(fn fixed ->
-      IO.inspect fixed
-      Enum.each(fixed, fn {pos, fix} ->
-        orig = Map.get(grid, pos)
-        if orig !== fix do
-          IO.inspect {pos, orig, fix}
-        end
-      end)
+      #      IO.inspect fixed
+      #      Enum.each(fixed, fn {pos, _fix} ->
+      #        orig = Map.get(grid, pos)
+      #        if orig !== fix do
+      #          IO.inspect {pos, orig, fix}
+      #        end
+      #      end)
       Map.merge(grid, Map.new(fixed))
     end)
   end
@@ -480,6 +489,7 @@ defmodule RedDiff do
   Returns iodata; hand it straight to `IO.write/1`.
   """
   def mark(left, right) when left === right, do: left
+
   def mark(left, right) when is_binary(left) and is_binary(right) do
     size = byte_size(left)
 
