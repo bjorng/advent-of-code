@@ -155,23 +155,16 @@ defmodule Day09 do
     end
   end
 
-  defp potential_circuit?(grid, {row, col}, trace) do
+  defp potential_circuit?(grid, pos, trace) do
     [@up, @down, @left, @right]
     |> Enum.find_value(fn dir ->
-      next =
-        case trace &&& dir do
-          @up -> {row - 1, col}
-          @down -> {row + 1, col}
-          @left -> {row, col - 1}
-          @right -> {row, col + 1}
-          0 -> nil
-        end
-
-      next
+      case trace &&& dir do
+        0 -> nil
+        dir -> neighbor(pos, dir)
+      end
     end)
-    |> then(fn pos ->
-      to = {row, col}
-      count = count_reachable(grid, pos, to, to, 1)
+    |> then(fn neighbor ->
+      count = count_reachable(grid, neighbor, pos, pos, 1)
 
       if is_nil(count) do
         true
@@ -185,7 +178,7 @@ defmodule Day09 do
     count
   end
 
-  defp count_reachable(grid, {row, col} = pos, from, to, count) do
+  defp count_reachable(grid, pos, from, to, count) do
     trace = Map.get(grid, pos)
 
     case trace do
@@ -201,14 +194,7 @@ defmodule Day09 do
           if (conn &&& dir) == 0 do
             nil
           else
-            next =
-              case dir do
-                @up -> {row - 1, col}
-                @down -> {row + 1, col}
-                @left -> {row, col - 1}
-                @right -> {row, col + 1}
-              end
-
+            next = neighbor(pos, dir)
             if next !== from, do: next, else: nil
           end
         end)
@@ -219,6 +205,15 @@ defmodule Day09 do
             count_reachable(grid, next, pos, to, count + 1)
           end
         end)
+    end
+  end
+
+  defp neighbor({row, col}, dir) do
+    case dir do
+      @up -> {row - 1, col}
+      @down -> {row + 1, col}
+      @left -> {row, col - 1}
+      @right -> {row, col + 1}
     end
   end
 
