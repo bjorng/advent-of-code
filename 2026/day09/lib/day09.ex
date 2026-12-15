@@ -28,9 +28,10 @@ defmodule Day09 do
 
   def part2(input) do
     Process.put(:counter, 0)
+
     parse(input)
     |> fix_part1
-    |> tap(&IO.puts(print_grid(&1)))
+    |> tap(&Process.put(:printed, print_grid(&1)))
     |> fix_part2
     |> tap(&IO.puts(print_grid(&1)))
     |> print_time
@@ -40,7 +41,7 @@ defmodule Day09 do
     input
     |> String.split("\n", trim: true)
     |> parse
-#    |> tap(&IO.puts(print_grid(&1)))
+    #    |> tap(&IO.puts(print_grid(&1)))
     |> single_circuit?
   end
 
@@ -69,42 +70,47 @@ defmodule Day09 do
   end
 
   defp fix_part2(grid) do
-    pos = Enum.find(grid, fn {_pos, conn} ->
-      conn == @damaged
-    end)
+    pos =
+      Enum.find(grid, fn {_pos, conn} ->
+        conn == @damaged
+      end)
 
     case pos do
       nil ->
-        counter = Process.get(:counter)
-        Process.put(:counter, counter + 1)
-        if rem(counter, 512) === 0 do
-          :io.format("\r~p  ", [counter])
-        end
         if single_circuit?(grid), do: grid, else: nil
 
       {pos, _} ->
         counter = Process.get(:counter)
         Process.put(:counter, counter + 1)
-        if rem(counter, 2046) === 0 do
-#          IO.puts print_grid(grid)
+
+        if (counter &&& 0xFFF) === 0 do
+          if (counter &&& 0x3FFF) === 0 do
+            left = Process.get(:printed)
+            right = print_grid(grid)
+            Process.put(:printed, right)
+            IO.write(RedDiff.mark(left, right))
+          end
+
           :io.format("\r~p  ", [counter])
         end
 
         part = blurf(grid, pos)
         pos = Enum.min(part)
         traces = neighbors(grid, pos)
+
         Enum.find_value(traces, fn trace ->
           grid = Map.put(grid, pos, trace)
 
           try do
             grid = fix_sub_grid(grid, part)
+
             if potential_circuit?(grid, pos, trace) do
-#              IO.inspect {:potential, pos, trace}
-#              IO.puts print_grid(grid)
+              #              IO.inspect {:potential, pos, trace}
+              #              IO.puts print_grid(grid)
               fix_part2(grid)
             else
-#              IO.inspect {:impossible, pos, trace}
-#              IO.puts print_grid(grid)
+              #              IO.inspect {:impossible, pos, trace}
+              #              IO.puts print_grid(grid)
               nil
             end
           catch
@@ -125,6 +131,7 @@ defmodule Day09 do
   defp do_fix_sub_grid(grid, part) do
     Enum.reduce(part, grid, fn pos, grid ->
       conn = Map.fetch!(grid, pos)
+
       if conn === @damaged do
         case mend(grid, pos) do
           ^conn -> grid
@@ -148,10 +155,12 @@ defmodule Day09 do
         @damaged ->
           seen = MapSet.put(seen, pos)
           {row, col} = pos
+
           [{row - 1, col}, {row, col - 1}, {row + 1, col}, {row, col + 1}]
           |> Enum.reduce(seen, fn pos, seen ->
             blurf(grid, pos, seen)
           end)
+
         _trace ->
           seen
       end
@@ -161,19 +170,21 @@ defmodule Day09 do
   defp potential_circuit?(grid, {row, col}, trace) do
     [@up, @down, @left, @right]
     |> Enum.reduce([], fn dir, positions ->
-      next = case trace &&& dir do
-               @up -> {row - 1, col}
-               @down -> {row + 1, col}
-               @left -> {row, col - 1}
-               @right -> {row, col + 1}
-               0 -> nil
-             end
+      next =
+        case trace &&& dir do
+          @up -> {row - 1, col}
+          @down -> {row + 1, col}
+          @left -> {row, col - 1}
+          @right -> {row, col + 1}
+          0 -> nil
+        end
+
       if is_nil(next), do: positions, else: [next | positions]
     end)
     |> then(fn [pos1, pos2] ->
       to = {row, col}
       count = count_reachable(grid, pos1, to, to, 1)
-#      IO.inspect {pos1, pos2, count, Map.get(grid, :expected)}
+      #      IO.inspect {pos1, pos2, count, Map.get(grid, :expected)}
       if is_nil(count) do
         true
       else
@@ -194,6 +205,7 @@ defmodule Day09 do
 
   defp count_reachable(grid, to, _from, to, count) do
     trace = Map.get(grid, to)
+
     if trace == @obstruction or trace == @damaged do
       nil
     else
@@ -203,6 +215,7 @@ defmodule Day09 do
 
   defp count_reachable(grid, {row, col} = pos, from, to, count) do
     trace = Map.get(grid, pos)
+
     if trace == @obstruction or trace == @damaged do
       nil
     else
@@ -218,6 +231,7 @@ defmodule Day09 do
               @left -> {row, col - 1}
               @right -> {row, col + 1}
             end
+
           if next !== from, do: next, else: false
         end
       end)
@@ -368,4 +382,55 @@ defmodule Day09 do
     end
     |> then(&:erlang.iolist_to_binary/1)
   end
+end
+
+defmodule RedDiff do
+  @red "\e[31m"
+  @reset "\e[0m"
+
+  @doc """
+  Marks every byte of `left` that differs from `right` in red.
+
+  Assumes ASCII, equal byte size, and line breaks at the same offsets.
+  Returns iodata; hand it straight to `IO.write/1`.
+  """
+  def mark(left, right) when is_binary(left) and is_binary(right) do
+    size = byte_size(left)
+
+    unless byte_size(right) == size do
+      raise ArgumentError, "size mismatch: #{size} vs #{byte_size(right)}"
+    end
+
+    pre = min(:binary.longest_common_prefix([left, right]), size)
+    # clamp: an identical pair reports `size` for *both* ends
+    suf = min(:binary.longest_common_suffix([left, right]), size - pre)
+    mid = size - pre - suf
+
+    [
+      binary_part(left, 0, pre),
+      paint(binary_part(left, pre, mid), binary_part(right, pre, mid), [], :same),
+      binary_part(left, pre + mid, suf)
+    ]
+  end
+
+  # middle exhausted, outside a run
+  defp paint(<<>>, <<>>, acc, :same), do: acc
+  # middle exhausted inside a run -> must close the colour
+  defp paint(<<>>, <<>>, acc, :diff), do: [acc, @reset]
+
+  # equal byte, nothing to do
+  defp paint(<<b, l::binary>>, <<b, r::binary>>, acc, :same),
+    do: paint(l, r, [acc, b], :same)
+
+  # equal byte closes the run
+  defp paint(<<b, l::binary>>, <<b, r::binary>>, acc, :diff),
+    do: paint(l, r, [acc, @reset, b], :same)
+
+  # first differing byte opens the run
+  defp paint(<<a, l::binary>>, <<_b, r::binary>>, acc, :same),
+    do: paint(l, r, [acc, @red, a], :diff)
+
+  # still inside the run
+  defp paint(<<a, l::binary>>, <<_b, r::binary>>, acc, :diff),
+    do: paint(l, r, [acc, a], :diff)
 end
