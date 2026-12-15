@@ -101,28 +101,24 @@ defmodule Day09 do
 
   defp fix_sub_grid(grid, part) do
     fixpoint(grid, fn grid ->
-      do_fix_sub_grid(grid, part)
-    end)
-  end
+      Enum.reduce(part, grid, fn
+        :expected, grid ->
+          grid
 
-  defp do_fix_sub_grid(grid, part) do
-    Enum.reduce(part, grid, fn
-      :expected, grid ->
-        grid
+        pos, grid ->
+          conn = Map.fetch!(grid, pos)
 
-      pos, grid ->
-        conn = Map.fetch!(grid, pos)
+          case conn do
+            [_] ->
+              grid
 
-        case conn do
-          [_] ->
-            grid
-
-          [_, _ | _] ->
-            case mend(grid, pos) do
-              ^conn -> grid
-              conn when is_list(conn) -> Map.put(grid, pos, conn)
-            end
-        end
+            [_, _ | _] ->
+              case mend(grid, pos) do
+                ^conn -> grid
+                conn when is_list(conn) -> Map.put(grid, pos, conn)
+              end
+          end
+      end)
     end)
   end
 
@@ -234,7 +230,7 @@ defmodule Day09 do
   end
 
   defp do_fix(grid) do
-    do_fix_sub_grid(grid, Map.keys(grid))
+    fix_sub_grid(grid, Map.keys(grid))
   end
 
   defp filter_traces(grid, {row, col}) do
