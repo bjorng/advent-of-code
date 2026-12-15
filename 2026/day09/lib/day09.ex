@@ -217,19 +217,13 @@ defmodule Day09 do
     end
   end
 
-  defp filter_traces(grid, {row, col}) do
-    ns = [
-      Map.get(grid, {row - 1, col}, [@obstruction]),
-      Map.get(grid, {row, col - 1}, [@obstruction]),
-      Map.get(grid, {row + 1, col}, [@obstruction]),
-      Map.get(grid, {row, col + 1}, [@obstruction])
-    ]
+  defp filter_traces(grid, pos) do
+    zipped = [@down, @right, @up, @left]
+    |> Enum.map(fn dir ->
+      {Map.get(grid, neighbor(pos, invert(dir)), [@obstruction]), dir}
+    end)
 
-    dirs = [@down, @right, @up, @left]
-
-    zipped = Enum.zip(ns, dirs)
-
-    Map.fetch!(grid, {row, col})
+    Map.fetch!(grid, pos)
     |> Enum.filter(fn trace ->
       Enum.all?(zipped, fn
         {[conn], dir} ->
