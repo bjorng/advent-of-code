@@ -24,7 +24,7 @@ defmodule Day09 do
     |> fixpoint(fn grid ->
       grid
       |> fix_part1
-      |> pre_fix_part2
+      |> fix_part2
     end)
     |> print_time
   end
@@ -55,7 +55,7 @@ defmodule Day09 do
 
   defp conn_print_time([_, _ | _]), do: 0
 
-  defp pre_fix_part2(grid) do
+  defp fix_part2(grid) do
     positions =
       Enum.filter(grid, fn
         {:expected, _} ->
@@ -70,7 +70,7 @@ defmodule Day09 do
 
     Enum.map(positions, fn {pos, _} ->
       traces = filter_traces(grid, pos)
-      part = blurf(grid, pos)
+      part = expand_region(grid, pos)
 
       Enum.filter(traces, fn trace ->
         grid = Map.put(grid, pos, [trace])
@@ -128,11 +128,11 @@ defmodule Day09 do
     end)
   end
 
-  defp blurf(grid, pos) do
-    blurf(grid, pos, MapSet.new())
+  defp expand_region(grid, pos) do
+    expand_region(grid, pos, MapSet.new())
   end
 
-  defp blurf(grid, pos, seen) do
+  defp expand_region(grid, pos, seen) do
     if MapSet.member?(seen, pos) do
       seen
     else
@@ -143,7 +143,7 @@ defmodule Day09 do
 
           [{row - 1, col}, {row, col - 1}, {row + 1, col}, {row, col + 1}]
           |> Enum.reduce(seen, fn pos, seen ->
-            blurf(grid, pos, seen)
+            expand_region(grid, pos, seen)
           end)
 
         [_] ->
