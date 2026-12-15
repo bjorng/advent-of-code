@@ -108,70 +108,8 @@ defmodule Day09 do
       end)
     end)
     |> then(fn fixed ->
-      #      IO.inspect fixed
-      #      Enum.each(fixed, fn {pos, _fix} ->
-      #        orig = Map.get(grid, pos)
-      #        if orig !== fix do
-      #          IO.inspect {pos, orig, fix}
-      #        end
-      #      end)
       Map.merge(grid, Map.new(fixed))
     end)
-  end
-
-  defp fix_part2(grid) do
-    pos =
-      Enum.find(grid, fn
-        {:expected, _} ->
-          nil
-
-        {_pos, trace} ->
-          case trace do
-            [_] -> false
-            [_, _ | _] -> true
-          end
-      end)
-
-    case pos do
-      nil ->
-        if single_circuit?(grid), do: grid, else: nil
-
-      {pos, _} ->
-        counter = Process.get(:counter)
-        Process.put(:counter, counter + 1)
-
-        if (counter &&& 0xFFF) === 0 do
-          if (counter &&& 0x3FFF) === 0 do
-            left = Process.get(:printed)
-            right = print_grid(grid)
-            Process.put(:printed, right)
-            IO.write([IO.ANSI.clear(), "\n", RedDiff.mark(right, left)])
-          end
-
-          :io.format("\r~p  ", [counter])
-        end
-
-        part = blurf(grid, pos)
-        pos = Enum.min(part)
-        traces = neighbors(grid, pos)
-
-        Enum.find_value(traces, fn trace ->
-          grid = Map.put(grid, pos, [trace])
-
-          try do
-            grid = fix_sub_grid(grid, part)
-
-            if potential_circuit?(grid, pos, trace) do
-              fix_part2(grid)
-            else
-              nil
-            end
-          catch
-            :throw, :impossible ->
-              nil
-          end
-        end)
-    end
   end
 
   defp fix_sub_grid(grid, part) do
@@ -242,7 +180,6 @@ defmodule Day09 do
     |> then(fn pos ->
       to = {row, col}
       count = count_reachable(grid, pos, to, to, 1)
-      #      IO.inspect {pos1, pos2, count, Map.get(grid, :expected)}
       if is_nil(count) do
         true
       else
@@ -257,27 +194,14 @@ defmodule Day09 do
     from = {0, 0}
     pos = {0, 1}
 
-    count =
-      count_reachable(grid, pos, from, from, 1)
-      |> IO.inspect()
+    count = count_reachable(grid, pos, from, from, 1)
 
     expected = Map.get(grid, :expected)
     count == expected
   end
 
-  defp count_reachable(grid, to, _from, to, count) do
-    trace = Map.get(grid, to)
-
-    case trace do
-      #      [@obstruction] ->
-      #        nil
-
-      #      [_, _ | _] ->
-      #        nil
-
-      _ ->
-        count
-    end
+  defp count_reachable(_grid, to, _from, to, count) do
+    count
   end
 
   defp count_reachable(grid, {row, col} = pos, from, to, count) do
