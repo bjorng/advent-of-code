@@ -77,12 +77,19 @@ defmodule Day09 do
       nil ->
         counter = Process.get(:counter)
         Process.put(:counter, counter + 1)
-        if rem(counter, 1000) === 0 do
+        if rem(counter, 512) === 0 do
           :io.format("\r~p  ", [counter])
         end
         if single_circuit?(grid), do: grid, else: nil
 
       {pos, _} ->
+        counter = Process.get(:counter)
+        Process.put(:counter, counter + 1)
+        if rem(counter, 2046) === 0 do
+#          IO.puts print_grid(grid)
+          :io.format("\r~p  ", [counter])
+        end
+
         part = blurf(grid, pos)
         pos = Enum.min(part)
         traces = neighbors(grid, pos)
@@ -91,7 +98,15 @@ defmodule Day09 do
 
           try do
             grid = fix_sub_grid(grid, part)
-            fix_part2(grid)
+            if potential_circuit?(grid, pos, trace) do
+#              IO.inspect {:potential, pos, trace}
+#              IO.puts print_grid(grid)
+              fix_part2(grid)
+            else
+#              IO.inspect {:impossible, pos, trace}
+#              IO.puts print_grid(grid)
+              nil
+            end
           catch
             :throw, :impossible ->
               nil
@@ -143,27 +158,58 @@ defmodule Day09 do
     end
   end
 
+  defp potential_circuit?(grid, {row, col}, trace) do
+    [@up, @down, @left, @right]
+    |> Enum.reduce([], fn dir, positions ->
+      next = case trace &&& dir do
+               @up -> {row - 1, col}
+               @down -> {row + 1, col}
+               @left -> {row, col - 1}
+               @right -> {row, col + 1}
+               0 -> nil
+             end
+      if is_nil(next), do: positions, else: [next | positions]
+    end)
+    |> then(fn [pos1, pos2] ->
+      to = {row, col}
+      count = count_reachable(grid, pos1, to, to, 1)
+#      IO.inspect {pos1, pos2, count, Map.get(grid, :expected)}
+      if is_nil(count) do
+        true
+      else
+        count == Map.get(grid, :expected)
+      end
+    end)
+  end
+
   defp single_circuit?(nil), do: nil
 
   defp single_circuit?(grid) do
     from = {0, 0}
     pos = {0, 1}
-    count = count_reachable(grid, pos, from, 1)
+    count = count_reachable(grid, pos, from, from, 1)
     expected = Map.get(grid, :expected)
     count == expected
   end
 
-  defp count_reachable(_, {0, 0}, _from, count), do: count
+  defp count_reachable(grid, to, _from, to, count) do
+    trace = Map.get(grid, to)
+    if trace == @obstruction or trace == @damaged do
+      nil
+    else
+      count
+    end
+  end
 
-  defp count_reachable(grid, {row, col} = pos, from, count) do
+  defp count_reachable(grid, {row, col} = pos, from, to, count) do
     trace = Map.get(grid, pos)
     if trace == @obstruction or trace == @damaged do
-      count
+      nil
     else
       [@up, @left, @down, @right]
       |> Enum.find_value(fn dir ->
         if (trace &&& dir) == 0 do
-          false
+          nil
         else
           next =
             case dir do
@@ -177,9 +223,9 @@ defmodule Day09 do
       end)
       |> then(fn next ->
         if is_nil(next) do
-          count
+          nil
         else
-          count_reachable(grid, next, pos, count + 1)
+          count_reachable(grid, next, pos, to, count + 1)
         end
       end)
     end
