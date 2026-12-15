@@ -28,22 +28,18 @@ defmodule Day09 do
     Process.put(:counter, 0)
 
     parse(input)
-    |> tap(&IO.puts(print_grid(&1)))
-    |> fix_part1
-    |> pre_fix_part2
-    |> fix_part1
-    |> pre_fix_part2
-    |> fix_part1
-    |> tap(&Process.put(:printed, print_grid(&1)))
-    |> tap(fn grid ->
-      grid = Map.delete(grid, :expected)
-
-      Enum.count(grid, fn {_, conn} -> length(conn) > 1 end)
-      |> IO.inspect(label: :damaged)
+    |> fixpoint(fn grid ->
+      grid |> fix_part1
+      |> pre_fix_part2
     end)
-    |> fix_part2
-    |> tap(&IO.puts(print_grid(&1)))
     |> print_time
+  end
+
+  defp fixpoint(value, f) do
+    case f.(value) do
+      ^value -> value
+      value -> fixpoint(value, f)
+    end
   end
 
   def loop(input) do
