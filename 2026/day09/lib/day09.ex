@@ -41,7 +41,6 @@ defmodule Day09 do
     input
     |> String.split("\n", trim: true)
     |> parse
-    #    |> tap(&IO.puts(print_grid(&1)))
     |> single_circuit?
   end
 
@@ -169,7 +168,7 @@ defmodule Day09 do
 
   defp potential_circuit?(grid, {row, col}, trace) do
     [@up, @down, @left, @right]
-    |> Enum.reduce([], fn dir, positions ->
+    |> Enum.find_value(fn dir ->
       next =
         case trace &&& dir do
           @up -> {row - 1, col}
@@ -179,11 +178,11 @@ defmodule Day09 do
           0 -> nil
         end
 
-      if is_nil(next), do: positions, else: [next | positions]
+      next
     end)
-    |> then(fn [pos1, pos2] ->
+    |> then(fn pos ->
       to = {row, col}
-      count = count_reachable(grid, pos1, to, to, 1)
+      count = count_reachable(grid, pos, to, to, 1)
       #      IO.inspect {pos1, pos2, count, Map.get(grid, :expected)}
       if is_nil(count) do
         true
@@ -385,11 +384,11 @@ defmodule Day09 do
 end
 
 defmodule RedDiff do
-  @red "\e[31m"
-  @reset "\e[0m"
+  @open [IO.ANSI.bright(), IO.ANSI.red(), IO.ANSI.blink_rapid()]
+  @reset IO.ANSI.reset()
 
   @doc """
-  Marks every byte of `left` that differs from `right` in red.
+  Marks every byte of `left` that differs from `right` in bold red.
 
   Assumes ASCII, equal byte size, and line breaks at the same offsets.
   Returns iodata; hand it straight to `IO.write/1`.
@@ -402,7 +401,6 @@ defmodule RedDiff do
     end
 
     pre = min(:binary.longest_common_prefix([left, right]), size)
-    # clamp: an identical pair reports `size` for *both* ends
     suf = min(:binary.longest_common_suffix([left, right]), size - pre)
     mid = size - pre - suf
 
@@ -415,22 +413,22 @@ defmodule RedDiff do
 
   # middle exhausted, outside a run
   defp paint(<<>>, <<>>, acc, :same), do: acc
-  # middle exhausted inside a run -> must close the colour
+  # middle exhausted inside a run -> must close bold red
   defp paint(<<>>, <<>>, acc, :diff), do: [acc, @reset]
 
-  # equal byte, nothing to do
+  # equal byte, outside a run: copy it through
   defp paint(<<b, l::binary>>, <<b, r::binary>>, acc, :same),
     do: paint(l, r, [acc, b], :same)
 
-  # equal byte closes the run
+  # equal byte ends the run
   defp paint(<<b, l::binary>>, <<b, r::binary>>, acc, :diff),
     do: paint(l, r, [acc, @reset, b], :same)
 
   # first differing byte opens the run
   defp paint(<<a, l::binary>>, <<_b, r::binary>>, acc, :same),
-    do: paint(l, r, [acc, @red, a], :diff)
+    do: paint(l, r, [acc, @open, a], :diff)
 
-  # still inside the run
+  # subsequent differing byte stays inside the run
   defp paint(<<a, l::binary>>, <<_b, r::binary>>, acc, :diff),
     do: paint(l, r, [acc, a], :diff)
 end
