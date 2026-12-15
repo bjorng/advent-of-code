@@ -35,20 +35,6 @@ defmodule Day09 do
     |> print_time
   end
 
-  defp fixpoint(value, f) do
-    case f.(value) do
-      ^value -> value
-      value -> fixpoint(value, f)
-    end
-  end
-
-  def loop(input) do
-    input
-    |> String.split("\n", trim: true)
-    |> parse
-    |> single_circuit?
-  end
-
   defp print_time(grid) do
     grid
     |> Enum.sum_by(fn
@@ -188,18 +174,6 @@ defmodule Day09 do
     end)
   end
 
-  defp single_circuit?(nil), do: nil
-
-  defp single_circuit?(grid) do
-    from = {0, 0}
-    pos = {0, 1}
-
-    count = count_reachable(grid, pos, from, from, 1)
-
-    expected = Map.get(grid, :expected)
-    count == expected
-  end
-
   defp count_reachable(_grid, to, _from, to, count) do
     count
   end
@@ -315,16 +289,11 @@ defmodule Day09 do
     parse_grid(input)
   end
 
-  defp grid_chars() do
-    %{
-      [@obstruction] => ?\#,
-      [@up ||| @down] => ?|,
-      [@left ||| @right] => ?-,
-      [@down ||| @right] => ?F,
-      [@down ||| @left] => ?7,
-      [@up ||| @right] => ?L,
-      [@up ||| @left] => ?J
-    }
+  defp fixpoint(value, f) do
+    case f.(value) do
+      ^value -> value
+      value -> fixpoint(value, f)
+    end
   end
 
   defp parse_grid(grid) do
@@ -395,6 +364,18 @@ defmodule Day09 do
       ]
     end
     |> then(&:erlang.iolist_to_binary/1)
+  end
+
+  defp grid_chars() do
+    %{
+      [@obstruction] => ?\#,
+      [@up ||| @down] => ?|,
+      [@left ||| @right] => ?-,
+      [@down ||| @right] => ?F,
+      [@down ||| @left] => ?7,
+      [@up ||| @right] => ?L,
+      [@up ||| @left] => ?J
+    }
   end
 end
 
