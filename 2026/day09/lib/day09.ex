@@ -15,18 +15,11 @@ defmodule Day09 do
   end
 
   defp fix_part1(grid) do
-    case do_fix(grid) do
-      ^grid ->
-        grid
-
-      grid ->
-        fix_part1(grid)
-    end
+    part = Map.keys(grid)
+    fixpoint(grid, &fix_sub_grid(&1, part))
   end
 
   def part2(input) do
-    Process.put(:counter, 0)
-
     parse(input)
     |> fixpoint(fn grid ->
       grid
@@ -227,10 +220,6 @@ defmodule Day09 do
           end
         end)
     end
-  end
-
-  defp do_fix(grid) do
-    fix_sub_grid(grid, Map.keys(grid))
   end
 
   defp filter_traces(grid, {row, col}) do
