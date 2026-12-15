@@ -218,9 +218,9 @@ defmodule Day09 do
   end
 
   defp filter_traces(grid, pos) do
-    zipped = [@down, @right, @up, @left]
+    zipped = [@up, @left, @down, @right]
     |> Enum.map(fn dir ->
-      {Map.get(grid, neighbor(pos, invert(dir)), [@obstruction]), dir}
+      {Map.get(grid, neighbor(pos, dir), [@obstruction]), dir}
     end)
 
     Map.fetch!(grid, pos)
@@ -228,10 +228,10 @@ defmodule Day09 do
       Enum.all?(zipped, fn
         {[conn], dir} ->
           cond do
-            (conn &&& dir) == 0 && (trace &&& invert(dir)) == 0 ->
+            (conn &&& invert(dir)) == 0 && (trace &&& dir) == 0 ->
               true
 
-            (conn &&& dir) != 0 && (trace &&& invert(dir)) != 0 ->
+            (conn &&& invert(dir)) != 0 && (trace &&& dir) != 0 ->
               true
 
             true ->
