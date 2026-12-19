@@ -45,7 +45,28 @@ defmodule Day07 do
       |> Enum.sort()
 
     input = simplified
-    {result, _} = blurf(input, "X", MapSet.new(), [])
+
+    get_sub_tree(input, "X")
+
+    locations = blarf(simplified)
+    |> Enum.sort
+    |> Enum.dedup
+
+    forest = union_find_init(locations)
+    Enum.reduce(simplified, forest, fn {var, e}, forest ->
+      if is_binary(e) do
+        {_, forest} = add_pair(forest, {var, e})
+        forest
+      else
+        forest
+      end
+    end)
+#    |> Enum.filter(fn {_, {_, count}} -> count != 1 end)
+    |> then(&:io.format("~p\n", [&1]))
+  end
+
+  defp get_sub_tree(input, var) do
+    {result, _} = blurf(input, var, MapSet.new(), [])
 
     result
     |> Enum.sort
@@ -191,5 +212,48 @@ defmodule Day07 do
     |> Enum.map(&String.to_integer/1)
     |> List.to_tuple()
     |> then(&{:const, &1})
+  end
+
+  # Here follows an implementation of the union-find data structure.
+  defp union_find_init(points) do
+    points
+    |> Enum.map(&{&1, {&1, 1}})
+    |> Map.new
+  end
+
+  defp add_pair(forest, {a, b}) do
+    pa = find(forest, a)
+    pb = find(forest, b)
+    if pa === pb do
+      {false, forest}
+    else
+      union(forest, pa, pb)
+    end
+  end
+
+  defp find(forest, p) do
+    case forest do
+      %{^p => {^p, _}} ->
+        p
+      %{^p => {parent, _}} ->
+        find(forest, parent)
+    end
+  end
+
+  defp union(forest, a, b) do
+    {_, size_a} = Map.get(forest, a)
+    {_, size_b} = Map.get(forest, b)
+    size = size_a + size_b
+
+    forest = if size_a > size_b do
+      Map.put(forest, b, {a, size_b})
+      |> Map.put(a, {a, size})
+    else
+      Map.put(forest, a, {b, size_a})
+      |> Map.put(b, {b, size})
+    end
+
+    done? = size === map_size(forest)
+    {done?, forest}
   end
 end
