@@ -32,7 +32,7 @@ defmodule Day07 do
   end
 
   defp add({x0, y0}, {x1, y1}), do: {x0 + x1, y0 + y1}
-  defp neg({x, y}), do: {-x, -y}
+#  defp neg({x, y}), do: {-x, -y}
 
   def part2(input) do
     input =
@@ -40,11 +40,11 @@ defmodule Day07 do
       |> parse()
       |> Enum.sort()
 
-    input =
+    simplified =
       fixpoint(&simplify/1, input)
-      input
       |> Enum.sort()
 
+    input = simplified
     {result, _} = blurf(input, "X", MapSet.new(), [])
 
     result
@@ -79,6 +79,7 @@ defmodule Day07 do
       Enum.filter(input, fn e ->
         case e do
           {^next, _} -> true
+          {_, ^next} -> true
           {_, {:between, ^next, _}} -> true
           {_, {:between, _, ^next}} -> true
           {_, {:+, ^next, _}} -> true
@@ -130,16 +131,7 @@ defmodule Day07 do
 
         case list do
           [{_, {:+, var1, const}}, {_, {:+, var2, const}} | _] ->
-            cond do
-              Map.has_key?(groups, var1) and var1 != "X" ->
-                [{var1, var2}]
-
-              Map.has_key?(groups, var2) and var2 != "X" ->
-                [{var2, var1}]
-
-              true ->
-                []
-            end
+            [{var1, var2}, {var2, var1}]
 
           [{_, {:between, a, b}}, {_, {:between, c, d}} | _] ->
             cond do
@@ -163,98 +155,13 @@ defmodule Day07 do
             end
 
           _ ->
-            for {_, {:const, _}} = s <- list do
-              s
-            end
-        end
-      end)
-      |> Map.new()
-
-    sub2 =
-      input
-      |> Enum.group_by(&elem(&1, 1))
-      |> Enum.flat_map(fn {_, list} ->
-        case Enum.map(list, &elem(&1, 0)) do
-          [_] ->
             []
-
-          [var1, var2 | _] ->
-            cond do
-              Map.has_key?(groups, var1) and var1 != "X" ->
-                [{var1, var2}]
-
-              Map.has_key?(groups, var2) and var2 != "X" ->
-                [{var2, var1}]
-
-              true ->
-                []
-            end
         end
       end)
-      |> Map.new()
 
-    #:io.format("~p\n", [sub2])
-
-    input = sub_all(input, sub2)
-    #      |> tap(&:io.format("++ ~p\n", [length(&1)]))
-
-    sub_all(input, sub)
-    #      |> tap(&:io.format("== ~p\n", [length(&1)]))
-  end
-
-  defp sub_all(input, sub) do
-    input
-    |> Enum.reject(fn {var, _} ->
-      Map.has_key?(sub, var)
-    end)
-    |> Enum.map(fn {var, instr} ->
-      sub_instr(var, instr, sub)
-    end)
-    |> Enum.sort()
-    |> Enum.dedup()
-  end
-
-  defp sub_instr(var, instr, sub) do
-    case do_sub_instr(var, instr, sub) do
-      {^var, ^instr} ->
-        {var, instr}
-      {var, instr} ->
-        sub_instr(var, instr, sub)
-    end
-  end
-
-  defp do_sub_instr(var, instr, sub) do
-    case instr do
-      {:between, a, b} ->
-        a = sub_var(sub, a)
-        b = sub_var(sub, b)
-
-        case {a, b} do
-          {{:const, c1}, {:const, c2}} ->
-            {x, y} = add(c1, c2)
-            {var, {:const, {div(x, 2), div(y, 2)}}}
-
-          {_, _} ->
-            [a, b] = Enum.sort([a, b])
-            {var, {:between, a, b}}
-        end
-
-      {:+, a, const} ->
-        case sub_var(sub, a) do
-          {:const, _} = const ->
-            {var, add(const, const)}
-
-          a ->
-            {var, {:+, a, const}}
-        end
-
-      {:const, _} ->
-        {var, instr}
-    end
-  end
-
-  defp sub_var(sub, var) do
-    Map.get(sub, var, var)
+      input ++ sub
+      |> Enum.sort
+      |> Enum.dedup
   end
 
   defp parse(input) do
