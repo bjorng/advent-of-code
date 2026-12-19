@@ -42,10 +42,74 @@ defmodule Day07 do
 
     input =
       fixpoint(&simplify/1, input)
+      input
       |> Enum.sort()
 
-    :io.format("~p\n", [input])
+    {result, _} = blurf(input, "X", MapSet.new(), [])
+
+    result
+    |> Enum.sort
+    |> Enum.dedup
+    |> Enum.each(fn {v, e} ->
+      :io.format("~s = ~s\n", [v, print_expr(e)])
+    end)
   end
+
+  defp print_expr(e) do
+    case e do
+      {:const,{x,y}} ->
+        "(#{x}, #{y})"
+
+      {:+, var, const} ->
+        [:erlang.binary_to_list(var), " + ", print_expr(const)]
+
+      {:between, e1, e2} ->
+        "between(#{print_expr(e1)}, #{print_expr(e2)})"
+
+      var when is_binary(var) ->
+        :erlang.binary_to_list(var)
+    end
+  end
+
+  defp blurf(input, next, seen, result) do
+    if MapSet.member?(seen, next) do
+      {result, seen}
+    else
+      seen = MapSet.put(seen, next)
+      Enum.filter(input, fn e ->
+        case e do
+          {^next, _} -> true
+          {_, {:between, ^next, _}} -> true
+          {_, {:between, _, ^next}} -> true
+          {_, {:+, ^next, _}} -> true
+          {_, _} -> false
+        end
+      end)
+      |> then(fn new ->
+        result = new ++ result
+        blarf(new)
+        |> List.flatten
+        |> Enum.uniq
+        |> Enum.reduce({result, seen}, fn var, {result, seen} ->
+          blurf(input, var, seen, result)
+        end)
+      end)
+    end
+  end
+
+  defp blarf(name) when is_binary(name), do: [name]
+  defp blarf(tag) when is_atom(tag), do: []
+  defp blarf(int) when is_integer(int), do: []
+  defp blarf({v, e}) do
+    blarf(v) ++ blarf(e)
+  end
+  defp blarf({a, b, c}) do
+    blarf(a) ++ blarf(b) ++ blarf(c)
+  end
+  defp blarf([head | tail]) do
+    blarf(head) ++ blarf(tail)
+  end
+  defp blarf([]), do: []
 
   defp fixpoint(f, input) do
     case f.(input) do
@@ -129,7 +193,7 @@ defmodule Day07 do
       end)
       |> Map.new()
 
-    :io.format("~p\n", [sub2])
+    #:io.format("~p\n", [sub2])
 
     input = sub_all(input, sub2)
     #      |> tap(&:io.format("++ ~p\n", [length(&1)]))
