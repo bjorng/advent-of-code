@@ -293,9 +293,42 @@ defmodule Day07 do
         end
       end)
 
-    (add1 ++ add2 ++ input)
+    add3 =
+      Enum.flat_map(input, fn {a, expr} ->
+        case expr do
+          {:+, b, location1} ->
+            case get_const(groups, b) do
+              nil ->
+                []
+              location2 ->
+                [{a, add(location1, location2)}]
+                |> IO.inspect(label: :yes)
+            end
+
+          _ ->
+            []
+        end
+      end)
+
+    (add1 ++ add2 ++ add3 ++ input)
     |> Enum.sort()
     |> Enum.dedup()
+  end
+
+  defp get_const(groups, var) do
+    case groups do
+      %{^var => list} ->
+        Enum.find_value(list, fn {^var, expr} ->
+          case expr do
+            {:const, _} ->
+              expr
+            _ ->
+              nil
+          end
+        end)
+      %{} ->
+        nil
+    end
   end
 
   defp pairs(list) do
