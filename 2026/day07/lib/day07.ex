@@ -60,7 +60,7 @@ defmodule Day07 do
 
     {root, input} = fixpoint(&simp/1, {"X", input})
     get_sub_tree(input, root)
-    IO.inspect root, label: :root
+    IO.inspect(root, label: :root)
   end
 
   defp simp({root, input}) do
@@ -69,7 +69,6 @@ defmodule Day07 do
 
     input
     |> Enum.flat_map(fn {var1, expr} ->
-      IO.inspect {expr, var1}
       var1 = find(forest, var1)
 
       case expr do
@@ -80,7 +79,8 @@ defmodule Day07 do
           [var2, var3] =
             [var2, var3]
             |> Enum.map(&find(forest, &1))
-            |> Enum.sort
+            |> Enum.sort()
+
           [{var1, {:between, var2, var3}}]
 
         {:other_side, var2, var3} ->
@@ -98,7 +98,7 @@ defmodule Day07 do
     |> Enum.dedup()
     |> then(fn simplified ->
       new_root = find(forest, root)
-      IO.puts "#{root} => #{new_root}"
+      IO.puts("#{root} => #{new_root}")
       {new_root, simplified}
     end)
   end
@@ -307,10 +307,10 @@ defmodule Day07 do
                 end
 
               {{var, {:const, c1}}, {var, {:const, c2}}} when c1 != c2 ->
-                :erlang.error({:inconsistent,var,c1,c2})
+                :erlang.error({:inconsistent, var, c1, c2})
 
-              {{v,e1}, {_,e2}} ->
-                IO.inspect {v, e1, e2}, label: :other
+              {{v, e1}, {_, e2}} ->
+                IO.inspect({v, e1, e2}, label: :other)
                 []
             end
         end)
@@ -323,8 +323,7 @@ defmodule Day07 do
             [{b, {:+, a, {:const, neg(location)}}}]
 
           {:between, b, c} ->
-            [{b, {:other_side, a, c}},
-             {c, {:other_side, a, b}}]
+            [{b, {:other_side, a, c}}, {c, {:other_side, a, b}}]
 
           _ ->
             []
@@ -338,6 +337,7 @@ defmodule Day07 do
             case get_const(groups, b) do
               nil ->
                 []
+
               location2 ->
                 [{a, add(location1, location2)}]
             end
@@ -346,12 +346,16 @@ defmodule Day07 do
             case {get_const(groups, a), get_const(groups, b), get_const(groups, c)} do
               {nil, nil, nil} ->
                 []
+
               {_, b, c} when not is_nil(b) and not is_nil(c) ->
                 [{a, between(b, c)}]
+
               {a, nil, c} when not is_nil(a) and not is_nil(c) ->
                 [{b, other_side(a, c)}]
+
               {a, b, nil} when not is_nil(a) and not is_nil(b) ->
                 [{c, other_side(a, b)}]
+
               {_, _, _} ->
                 []
             end
@@ -360,6 +364,7 @@ defmodule Day07 do
             case {get_const(groups, a), get_const(groups, b), get_const(groups, c)} do
               {nil, nil, nil} ->
                 []
+
               {_, b, c} when not is_nil(b) and not is_nil(c) ->
                 [{a, other_side(b, c)}]
 
@@ -390,17 +395,21 @@ defmodule Day07 do
           case expr do
             {:const, _} ->
               expr
+
             _ ->
               nil
           end
         end)
+
       %{} ->
         nil
     end
   end
 
   defp pairs(list) do
-    for x <- list, y <- list, x != y, uniq: true, do: {x, y}
+    for x <- list, y <- list, x != y, uniq: true do
+      if x < y, do: {x, y}, else: {y, x}
+    end
   end
 
   defp parse(input) do
