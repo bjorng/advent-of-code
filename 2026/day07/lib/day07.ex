@@ -32,7 +32,14 @@ defmodule Day07 do
   end
 
   defp add({x0, y0}, {x1, y1}), do: {x0 + x1, y0 + y1}
-#  defp neg({x, y}), do: {-x, -y}
+
+  defp sub({:const, a}, {:const, b}) do
+    {:const, sub(a, b)}
+  end
+
+  defp sub({x0, y0}, {x1, y1}), do: {x0 - x1, y0 - y1}
+
+  defp neg({x, y}), do: {-x, -y}
 
   def part2(input) do
     input =
@@ -48,36 +55,40 @@ defmodule Day07 do
 
     get_sub_tree(input, "X")
 
-    locations = blarf(simplified)
-    |> Enum.sort
-    |> Enum.dedup
+    locations =
+      blarf(simplified)
+      |> Enum.sort()
+      |> Enum.dedup()
 
     forest = union_find_init(locations)
 
-    forest = Enum.reduce(simplified, forest, fn {var, e}, forest ->
-      if is_binary(e) do
-        {_, forest} = add_pair(forest, {var, e})
-        forest
-      else
-        forest
-      end
-    end)
-#    |> Enum.filter(fn {_, {_, count}} -> count != 1 end)
-#    |> tap(&:io.format("~p\n", [&1]))
+    forest =
+      Enum.reduce(simplified, forest, fn {var, e}, forest ->
+        if is_binary(e) do
+          {_, forest} = add_pair(forest, {var, e})
+          forest
+        else
+          forest
+        end
+      end)
+
+    #    |> Enum.filter(fn {_, {_, count}} -> count != 1 end)
+    #    |> tap(&:io.format("~p\n", [&1]))
 
     Enum.group_by(forest, fn {node, _} ->
       find(forest, node)
     end)
     |> Enum.map(fn {_, list} ->
       Enum.map(list, &elem(&1, 0))
-      |> Enum.sort
+      |> Enum.sort()
     end)
-    |> Enum.filter(&length(&1) != 1)
-    |> Enum.sort
+    |> Enum.filter(&(length(&1) != 1))
+    |> Enum.sort()
     |> Enum.map(fn list ->
       Enum.each(list, &:io.format("~s ", [&1]))
-      IO.puts ""
+      IO.puts("")
     end)
+
     :ok
   end
 
@@ -85,8 +96,8 @@ defmodule Day07 do
     {result, _} = blurf(input, var, MapSet.new(), [])
 
     result
-    |> Enum.sort
-    |> Enum.dedup
+    |> Enum.sort()
+    |> Enum.dedup()
     |> Enum.each(fn {v, e} ->
       :io.format("~s = ~s\n", [v, print_expr(e)])
     end)
@@ -94,7 +105,7 @@ defmodule Day07 do
 
   defp print_expr(e) do
     case e do
-      {:const,{x,y}} ->
+      {:const, {x, y}} ->
         "(#{x}, #{y})"
 
       {:+, var, const} ->
@@ -113,6 +124,7 @@ defmodule Day07 do
       {result, seen}
     else
       seen = MapSet.put(seen, next)
+
       Enum.filter(input, fn e ->
         case e do
           {^next, _} -> true
@@ -125,9 +137,10 @@ defmodule Day07 do
       end)
       |> then(fn new ->
         result = new ++ result
+
         blarf(new)
-        |> List.flatten
-        |> Enum.uniq
+        |> List.flatten()
+        |> Enum.uniq()
         |> Enum.reduce({result, seen}, fn var, {result, seen} ->
           blurf(input, var, seen, result)
         end)
@@ -138,15 +151,19 @@ defmodule Day07 do
   defp blarf(name) when is_binary(name), do: [name]
   defp blarf(tag) when is_atom(tag), do: []
   defp blarf(int) when is_integer(int), do: []
+
   defp blarf({v, e}) do
     blarf(v) ++ blarf(e)
   end
+
   defp blarf({a, b, c}) do
     blarf(a) ++ blarf(b) ++ blarf(c)
   end
+
   defp blarf([head | tail]) do
     blarf(head) ++ blarf(tail)
   end
+
   defp blarf([]), do: []
 
   defp fixpoint(f, input) do
@@ -167,8 +184,19 @@ defmodule Day07 do
         list = Enum.sort(list)
 
         case list do
-          [{_, {:+, var1, const}}, {_, {:+, var2, const}} | _] ->
-            [{var1, var2}, {var2, var1}]
+          [{_, {:+, var1, const1}}, {_, {:+, var2, const2}} | _] ->
+            IO.inspect({:blarf, var1, var2})
+
+            [{var1, {:+, var2, sub(const2, const1)}}, {var2, {:+, var1, sub(const1, const2)}}]
+            |> Enum.map(fn {var1, e} ->
+              case e do
+                {:+, var2, {:const, {0, 0}}} ->
+                  {var1, var2}
+
+                _ ->
+                  {var1, e}
+              end
+            end)
 
           [{_, {:between, a, b}}, {_, {:between, c, d}} | _] ->
             cond do
@@ -192,13 +220,25 @@ defmodule Day07 do
             end
 
           _ ->
-            []
+            Enum.flat_map(list, fn {var1, e} ->
+              case e do
+                {:+, var2, {:const, location}} ->
+                  [{var2, {:+, var1, {:const, neg(location)}}}]
+
+                _ ->
+                  []
+              end
+            end)
         end
       end)
 
-      input ++ sub
-      |> Enum.sort
-      |> Enum.dedup
+    (input ++ sub)
+    |> Enum.sort()
+    |> Enum.dedup()
+  end
+
+  defp pairs(list) do
+    for x <- list, y <- list, x != y, uniq: true, do: {x, y}
   end
 
   defp parse(input) do
@@ -234,12 +274,13 @@ defmodule Day07 do
   defp union_find_init(points) do
     points
     |> Enum.map(&{&1, {&1, 1}})
-    |> Map.new
+    |> Map.new()
   end
 
   defp add_pair(forest, {a, b}) do
     pa = find(forest, a)
     pb = find(forest, b)
+
     if pa === pb do
       {false, forest}
     else
@@ -251,6 +292,7 @@ defmodule Day07 do
     case forest do
       %{^p => {^p, _}} ->
         p
+
       %{^p => {parent, _}} ->
         find(forest, parent)
     end
@@ -261,13 +303,14 @@ defmodule Day07 do
     {_, size_b} = Map.get(forest, b)
     size = size_a + size_b
 
-    forest = if size_a > size_b do
-      Map.put(forest, b, {a, size_b})
-      |> Map.put(a, {a, size})
-    else
-      Map.put(forest, a, {b, size_a})
-      |> Map.put(b, {b, size})
-    end
+    forest =
+      if size_a > size_b do
+        Map.put(forest, b, {a, size_b})
+        |> Map.put(a, {a, size})
+      else
+        Map.put(forest, a, {b, size_a})
+        |> Map.put(b, {b, size})
+      end
 
     done? = size === map_size(forest)
     {done?, forest}
