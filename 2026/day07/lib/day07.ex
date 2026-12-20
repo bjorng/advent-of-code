@@ -240,6 +240,30 @@ defmodule Day07 do
                   end
                 end)
 
+              {{_, {:const, _} = const1}, {_, {:+, var2, const2}}} ->
+                [{var2, sub(const1, const2)}]
+                |> Enum.map(fn {var1, e} ->
+                  case e do
+                    {:+, var2, {:const, {0, 0}}} ->
+                      {var1, var2}
+
+                    _ ->
+                      {var1, e}
+                  end
+                end)
+
+              {{_, {:+, var1, const1}}, {_, {:const, _} = const2}} ->
+                [{var1, sub(const2, const1)}]
+                |> Enum.map(fn {var1, e} ->
+                  case e do
+                    {:+, var2, {:const, {0, 0}}} ->
+                      {var1, var2}
+
+                    _ ->
+                      {var1, e}
+                  end
+                end)
+
               {{_, {:between, a, b}}, {_, {:between, c, d}}} ->
                 cond do
                   b === c ->
