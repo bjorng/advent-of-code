@@ -334,18 +334,25 @@ defmodule Day07 do
             end
 
           {:between, b, c} ->
-            case {get_const(groups, b), get_const(groups, c)} do
-              {b, c} when not is_nil(b) and not is_nil(c) ->
+            case {get_const(groups, a), get_const(groups, b), get_const(groups, c)} do
+              {_, b, c} when not is_nil(b) and not is_nil(c) ->
                 [{a, between(b, c)}]
-              {_, _} ->
+              {a, b, c} ->
+                if a != nil do
+                  IO.inspect {a, b, c}, label: :yes_between
+                end
                 []
             end
 
           {:other_side, b, c} ->
-            case {get_const(groups, b), get_const(groups, c)} do
-              {b, c} when not is_nil(b) and not is_nil(c) ->
+            case {get_const(groups, a), get_const(groups, b), get_const(groups, c)} do
+              {_, b, c} when not is_nil(b) and not is_nil(c) ->
                 [{a, other_side(b, c)}]
-              {_, _} ->
+
+              {a, b, c} ->
+                if a != nil do
+                  IO.inspect {a, b, c}, label: :yes_other_side
+                end
                 []
             end
 
