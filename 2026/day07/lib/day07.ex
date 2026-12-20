@@ -59,8 +59,9 @@ defmodule Day07 do
       |> Enum.sort()
 
     {root, input} = fixpoint(&simp/1, {"X", input})
-    get_sub_tree(input, root)
+    sub_tree = get_sub_tree(input, root)
     IO.inspect(root, label: :root)
+    IO.inspect {length(input), length(sub_tree)}
   end
 
   defp simp({root, input}) do
@@ -162,8 +163,10 @@ defmodule Day07 do
     result
     |> Enum.sort()
     |> Enum.dedup()
-    |> Enum.each(fn {v, e} ->
-      :io.format("~s = ~s\n", [v, print_expr(e)])
+    |> tap(fn tree ->
+      Enum.each(tree, fn {v, e} ->
+        :io.format("~s = ~s\n", [v, print_expr(e)])
+      end)
     end)
   end
 
@@ -345,13 +348,17 @@ defmodule Day07 do
     add3 =
       Enum.flat_map(input, fn {a, expr} ->
         case expr do
-          {:+, b, location1} ->
-            case get_const(groups, b) do
-              nil ->
+          {:+, b, const} ->
+            case {get_const(groups, a), get_const(groups, b)} do
+              {nil, nil} ->
                 []
-
-              location2 ->
-                [{a, add(location1, location2)}]
+              {nil, b} ->
+                [{a, add(b, const)}]
+              {a, nil} ->
+                [{b, sub(a, const)}]
+              {a, b} ->
+                ^a = add(b, const) # Assertion
+                []
             end
 
           {:between, b, c} ->
