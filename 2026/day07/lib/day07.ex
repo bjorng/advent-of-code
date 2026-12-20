@@ -41,6 +41,9 @@ defmodule Day07 do
 
   defp neg({x, y}), do: {-x, -y}
 
+  defp div2({:const, location}), do: {:const, div2(location)}
+  defp div2({x, y}), do: {div(x, 2), div(y, 2)}
+
   defp between({:const, {x0, y0}}, {:const, {x1, y1}}) do
     {:const, {div(x0 + x1, 2), div(y0 + y1, 2)}}
   end
@@ -66,6 +69,7 @@ defmodule Day07 do
 
     input
     |> Enum.flat_map(fn {var1, expr} ->
+      IO.inspect {expr, var1}
       var1 = find(forest, var1)
 
       case expr do
@@ -93,7 +97,9 @@ defmodule Day07 do
     |> Enum.sort()
     |> Enum.dedup()
     |> then(fn simplified ->
-      {find(forest, root), simplified}
+      new_root = find(forest, root)
+      IO.puts "#{root} => #{new_root}"
+      {new_root, simplified}
     end)
   end
 
@@ -335,24 +341,32 @@ defmodule Day07 do
 
           {:between, b, c} ->
             case {get_const(groups, a), get_const(groups, b), get_const(groups, c)} do
+              {nil, nil, nil} ->
+                []
               {_, b, c} when not is_nil(b) and not is_nil(c) ->
                 [{a, between(b, c)}]
-              {a, b, c} ->
-                if a != nil do
-                  IO.inspect {a, b, c}, label: :yes_between
-                end
+              {a, nil, c} when not is_nil(a) and not is_nil(c) ->
+                [{b, other_side(a, c)}]
+              {a, b, nil} when not is_nil(a) and not is_nil(b) ->
+                [{c, other_side(a, b)}]
+              {_, _, _} ->
                 []
             end
 
           {:other_side, b, c} ->
             case {get_const(groups, a), get_const(groups, b), get_const(groups, c)} do
+              {nil, nil, nil} ->
+                []
               {_, b, c} when not is_nil(b) and not is_nil(c) ->
                 [{a, other_side(b, c)}]
 
-              {a, b, c} ->
-                if a != nil do
-                  IO.inspect {a, b, c}, label: :yes_other_side
-                end
+              {a, nil, c} when not is_nil(a) and not is_nil(c) ->
+                [{b, div2(add(a, c))}]
+
+              {a, b, nil} when not is_nil(a) and not is_nil(b) ->
+                [{c, add(add(b, b), a)}]
+
+              {_, _, _} ->
                 []
             end
 
