@@ -41,6 +41,9 @@ defmodule Day07 do
 
   defp neg({x, y}), do: {-x, -y}
 
+  defp div2({:const, location}), do: {:const, div2(location)}
+  defp div2({x, y}), do: {div(x, 2), div(y, 2)}
+
   def part2(input) do
     input =
       input
@@ -302,7 +305,15 @@ defmodule Day07 do
                 []
               location2 ->
                 [{a, add(location1, location2)}]
+            end
+
+          {:between, b, c} ->
+            case {get_const(groups, b), get_const(groups, c)} do
+              {b, c} when not is_nil(b) and not is_nil(c) ->
+                [{a, div2(add(b, c))}]
                 |> IO.inspect(label: :yes)
+              {_, _} ->
+                []
             end
 
           _ ->
