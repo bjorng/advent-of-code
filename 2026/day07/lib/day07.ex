@@ -178,61 +178,70 @@ defmodule Day07 do
       input
       |> Enum.group_by(&elem(&1, 0))
 
-    sub =
+    add1 =
       groups
       |> Enum.flat_map(fn {_, list} ->
-        list = Enum.sort(list)
+        Enum.flat_map(pairs(list), fn
+          pair ->
+            case pair do
+              {{_, {:+, var1, const1}}, {_, {:+, var2, const2}}} ->
+                IO.inspect({:blarf, var1, var2})
 
-        case list do
-          [{_, {:+, var1, const1}}, {_, {:+, var2, const2}} | _] ->
-            IO.inspect({:blarf, var1, var2})
+                [{var1, {:+, var2, sub(const2, const1)}}, {var2, {:+, var1, sub(const1, const2)}}]
+                |> Enum.map(fn {var1, e} ->
+                  case e do
+                    {:+, var2, {:const, {0, 0}}} ->
+                      {var1, var2}
 
-            [{var1, {:+, var2, sub(const2, const1)}}, {var2, {:+, var1, sub(const1, const2)}}]
-            |> Enum.map(fn {var1, e} ->
-              case e do
-                {:+, var2, {:const, {0, 0}}} ->
-                  {var1, var2}
+                    _ ->
+                      {var1, e}
+                  end
+                end)
 
-                _ ->
-                  {var1, e}
-              end
-            end)
+              {{_, {:between, a, b}}, {_, {:between, c, d}}} ->
+                cond do
+                  b === c and is_binary(d) ->
+                    IO.inspect({:between, a, b, c, d})
+                    [{d, a}]
 
-          [{_, {:between, a, b}}, {_, {:between, c, d}} | _] ->
-            cond do
-              b === c and is_binary(d) ->
-                [{d, a}]
+                  b === d and is_binary(c) ->
+                    IO.inspect({:between, a, b, c, d})
+                    [{c, a}]
 
-              b === d and is_binary(c) ->
-                [{c, a}]
+                  a === c and is_binary(b) ->
+                    IO.inspect({:between, a, b, c, d})
+                    [{b, d}]
 
-              a === c and is_binary(b) ->
-                [{b, d}]
+                  a === d and is_binary(b) ->
+                    IO.inspect({:between, a, b, c, d})
+                    [{b, d}]
 
-              a === d and is_binary(b) ->
-                [{b, d}]
+                  a === d and is_binary(c) ->
+                    IO.inspect({:between, a, b, c, d})
+                    [{c, b}]
 
-              a === d and is_binary(c) ->
-                [{c, b}]
+                  true ->
+                    []
+                end
 
-              true ->
+              _ ->
                 []
             end
+        end)
+      end)
+
+    add2 =
+      Enum.flat_map(input, fn {var1, e} ->
+        case e do
+          {:+, var2, {:const, location}} ->
+            [{var2, {:+, var1, {:const, neg(location)}}}]
 
           _ ->
-            Enum.flat_map(list, fn {var1, e} ->
-              case e do
-                {:+, var2, {:const, location}} ->
-                  [{var2, {:+, var1, {:const, neg(location)}}}]
-
-                _ ->
-                  []
-              end
-            end)
+            []
         end
       end)
 
-    (input ++ sub)
+    (add1 ++ add2 ++ input)
     |> Enum.sort()
     |> Enum.dedup()
   end
