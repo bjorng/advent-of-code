@@ -41,8 +41,13 @@ defmodule Day07 do
 
   defp neg({x, y}), do: {-x, -y}
 
-  defp div2({:const, location}), do: {:const, div2(location)}
-  defp div2({x, y}), do: {div(x, 2), div(y, 2)}
+  defp between({:const, {x0, y0}}, {:const, {x1, y1}}) do
+    {:const, {div(x0 + x1, 2), div(y0 + y1, 2)}}
+  end
+
+  defp other_side({:const, {x0, y0}}, {:const, {x1, y1}}) do
+    {:const, {2 * x0 - x1, 2 * y0 - y1}}
+  end
 
   def part2(input) do
     input =
@@ -310,8 +315,15 @@ defmodule Day07 do
           {:between, b, c} ->
             case {get_const(groups, b), get_const(groups, c)} do
               {b, c} when not is_nil(b) and not is_nil(c) ->
-                [{a, div2(add(b, c))}]
-                |> IO.inspect(label: :yes)
+                [{a, between(b, c)}]
+              {_, _} ->
+                []
+            end
+
+          {:other_side, b, c} ->
+            case {get_const(groups, b), get_const(groups, c)} do
+              {b, c} when not is_nil(b) and not is_nil(c) ->
+                [{a, other_side(b, c)}]
               {_, _} ->
                 []
             end
