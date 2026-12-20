@@ -11,7 +11,7 @@ defmodule Day07Test do
   end
 
   test "part 2 with example" do
-    assert Day07.part2(example2()) == nil
+    assert Day07.part2(example4()) == nil
     #    assert Day07.part2(example()) == nil
   end
 
@@ -50,6 +50,34 @@ defmodule Day07Test do
     A is at 0,0
     A is between SHOVEL and Y
     X is 10,10 from Y
+    """
+    |> String.split("\n", trim: true)
+  end
+
+  defp example4() do
+    """
+    A is at 0,2
+    SHOVEL is at 1,0
+    D is +1,+0 from SHOVEL
+    A is between B and C
+    D is between B and E
+    C is between D and E
+    X is -10,+8 from E
+    """
+    |> String.split("\n", trim: true)
+  end
+
+  defp example5() do
+    """
+    A is at 0,2
+    SHOVEL is at 1,0
+    D is +1,+0 from SHOVEL
+    A is between B and C
+    D is between B and E
+    C is between D and E
+    X is -10,+8 from E
+    G is between C and F
+    H is between E and F
     """
     |> String.split("\n", trim: true)
   end
