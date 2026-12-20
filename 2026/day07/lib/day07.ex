@@ -59,8 +59,8 @@ defmodule Day07 do
       |> Enum.sort()
 
     {root, input} = fixpoint(&simp/1, {"X", input})
-
     get_sub_tree(input, root)
+    IO.inspect root, label: :root
   end
 
   defp simp({root, input}) do
@@ -306,6 +306,9 @@ defmodule Day07 do
                     []
                 end
 
+              {{var, {:const, c1}}, {var, {:const, c2}}} when c1 != c2 ->
+                :erlang.error({:inconsistent,var,c1,c2})
+
               {{v,e1}, {_,e2}} ->
                 IO.inspect {v, e1, e2}, label: :other
                 []
@@ -364,7 +367,7 @@ defmodule Day07 do
                 [{b, div2(add(a, c))}]
 
               {a, b, nil} when not is_nil(a) and not is_nil(b) ->
-                [{c, add(add(b, b), a)}]
+                [{c, sub(add(b, b), a)}]
 
               {_, _, _} ->
                 []
