@@ -185,7 +185,6 @@ defmodule Day07 do
           pair ->
             case pair do
               {{_, {:+, var1, const1}}, {_, {:+, var2, const2}}} ->
-                IO.inspect({:blarf, var1, var2})
 
                 [{var1, {:+, var2, sub(const2, const1)}}, {var2, {:+, var1, sub(const1, const2)}}]
                 |> Enum.map(fn {var1, e} ->
@@ -200,25 +199,17 @@ defmodule Day07 do
 
               {{_, {:between, a, b}}, {_, {:between, c, d}}} ->
                 cond do
-                  b === c and is_binary(d) ->
-                    IO.inspect({:between, a, b, c, d})
-                    [{d, a}]
+                  b === c ->
+                    [{a, d}]
 
-                  b === d and is_binary(c) ->
-                    IO.inspect({:between, a, b, c, d})
-                    [{c, a}]
+                  b === d ->
+                    [{a, c}]
 
-                  a === c and is_binary(b) ->
-                    IO.inspect({:between, a, b, c, d})
+                  a === c ->
                     [{b, d}]
 
-                  a === d and is_binary(b) ->
-                    IO.inspect({:between, a, b, c, d})
-                    [{b, d}]
-
-                  a === d and is_binary(c) ->
-                    IO.inspect({:between, a, b, c, d})
-                    [{c, b}]
+                  a === d ->
+                    [{b, c}]
 
                   true ->
                     []
