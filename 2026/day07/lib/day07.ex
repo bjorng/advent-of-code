@@ -137,17 +137,6 @@ defmodule Day07 do
     end)
   end
 
-  defp get_sub_tree(input, var) do
-    {result, _} = blurf(input, var, MapSet.new(), [])
-
-    result
-    |> Enum.sort()
-    |> Enum.dedup()
-    |> Enum.each(fn {v, e} ->
-      :io.format("~s = ~s\n", [v, print_expr(e)])
-    end)
-  end
-
   defp print_expr(e) do
     case e do
       {:const, {x, y}} ->
@@ -165,6 +154,17 @@ defmodule Day07 do
       var when is_binary(var) ->
         :erlang.binary_to_list(var)
     end
+  end
+
+  defp get_sub_tree(input, var) do
+    {result, _} = blurf(input, var, MapSet.new(), [])
+
+    result
+    |> Enum.sort()
+    |> Enum.dedup()
+    |> Enum.each(fn {v, e} ->
+      :io.format("~s = ~s\n", [v, print_expr(e)])
+    end)
   end
 
   defp blurf(input, next, seen, result) do
@@ -186,14 +186,26 @@ defmodule Day07 do
         end
       end)
       |> then(fn new ->
-        result = new ++ result
+        case Enum.find_value(new, fn
+               {^next, {:const, _}} = value ->
+                 value
 
-        blarf(new)
-        |> List.flatten()
-        |> Enum.uniq()
-        |> Enum.reduce({result, seen}, fn var, {result, seen} ->
-          blurf(input, var, seen, result)
-        end)
+               _ ->
+                 nil
+             end) do
+          nil ->
+            result = new ++ result
+
+            blarf(new)
+            |> List.flatten()
+            |> Enum.uniq()
+            |> Enum.reduce({result, seen}, fn var, {result, seen} ->
+              blurf(input, var, seen, result)
+            end)
+
+          found ->
+            {[found | result], seen}
+        end
       end)
     end
   end
