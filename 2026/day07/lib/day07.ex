@@ -71,6 +71,13 @@ defmodule Day07 do
             |> Enum.sort
           [{var1, {:between, var2, var3}}]
 
+        {:other_side, var2, var3} ->
+          [var2, var3] =
+            [var2, var3]
+            |> Enum.map(&find(forest, &1))
+            |> Enum.sort
+          [{var1, {:other_side, var2, var3}}]
+
         var2 when is_binary(var2) ->
           []
 
@@ -82,6 +89,22 @@ defmodule Day07 do
     |> Enum.dedup()
     |> then(fn simplified ->
       {find(forest, root), simplified}
+    end)
+  end
+
+  def show_eq(forest) do
+    Enum.group_by(forest, fn {node, _} ->
+      find(forest, node)
+    end)
+    |> Enum.map(fn {_, list} ->
+      Enum.map(list, &elem(&1, 0))
+      |> Enum.sort()
+    end)
+    |> Enum.filter(&(length(&1) != 1))
+    |> Enum.sort()
+    |> Enum.map(fn list ->
+      Enum.each(list, &:io.format("~s ", [&1]))
+      IO.puts("")
     end)
   end
 
@@ -125,6 +148,9 @@ defmodule Day07 do
       {:between, e1, e2} ->
         "between(#{print_expr(e1)}, #{print_expr(e2)})"
 
+      {:other_side, e1, e2} ->
+        "other_side(#{print_expr(e1)}, #{print_expr(e2)})"
+
       var when is_binary(var) ->
         :erlang.binary_to_list(var)
     end
@@ -142,6 +168,8 @@ defmodule Day07 do
           {_, ^next} -> true
           {_, {:between, ^next, _}} -> true
           {_, {:between, _, ^next}} -> true
+          {_, {:other_side, ^next, _}} -> true
+          {_, {:other_side, _, ^next}} -> true
           {_, {:+, ^next, _}} -> true
           {_, _} -> false
         end
@@ -225,17 +253,40 @@ defmodule Day07 do
                     []
                 end
 
-              _ ->
+              {{_, {:other_side, a, b}}, {_, {:other_side, c, d}}} ->
+                cond do
+                  b === c ->
+                    [{a, d}]
+
+                  b === d ->
+                    [{a, c}]
+
+                  a === c ->
+                    [{b, d}]
+
+                  a === d ->
+                    [{b, c}]
+
+                  true ->
+                    []
+                end
+
+              {{v,e1}, {_,e2}} ->
+                IO.inspect {v, e1, e2}, label: :other
                 []
             end
         end)
       end)
 
     add2 =
-      Enum.flat_map(input, fn {var1, e} ->
-        case e do
-          {:+, var2, {:const, location}} ->
-            [{var2, {:+, var1, {:const, neg(location)}}}]
+      Enum.flat_map(input, fn {a, expr} ->
+        case expr do
+          {:+, b, {:const, location}} ->
+            [{b, {:+, a, {:const, neg(location)}}}]
+
+          {:between, b, c} ->
+            [{b, {:other_side, a, c}},
+             {c, {:other_side, a, b}}]
 
           _ ->
             []
