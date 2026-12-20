@@ -53,7 +53,8 @@ defmodule Day07 do
     |> Enum.dedup
 
     forest = union_find_init(locations)
-    Enum.reduce(simplified, forest, fn {var, e}, forest ->
+
+    forest = Enum.reduce(simplified, forest, fn {var, e}, forest ->
       if is_binary(e) do
         {_, forest} = add_pair(forest, {var, e})
         forest
@@ -62,7 +63,22 @@ defmodule Day07 do
       end
     end)
 #    |> Enum.filter(fn {_, {_, count}} -> count != 1 end)
-    |> then(&:io.format("~p\n", [&1]))
+#    |> tap(&:io.format("~p\n", [&1]))
+
+    Enum.group_by(forest, fn {node, _} ->
+      find(forest, node)
+    end)
+    |> Enum.map(fn {_, list} ->
+      Enum.map(list, &elem(&1, 0))
+      |> Enum.sort
+    end)
+    |> Enum.filter(&length(&1) != 1)
+    |> Enum.sort
+    |> Enum.map(fn list ->
+      Enum.each(list, &:io.format("~s ", [&1]))
+      IO.puts ""
+    end)
+    :ok
   end
 
   defp get_sub_tree(input, var) do
