@@ -47,49 +47,60 @@ defmodule Day07 do
       |> parse()
       |> Enum.sort()
 
-    simplified =
-      fixpoint(&simplify/1, input)
-      |> Enum.sort()
+    {root, input} = fixpoint(&simp/1, {"X", input})
 
-    input = simplified
+    get_sub_tree(input, root)
+  end
 
-    get_sub_tree(input, "X")
+  defp simp({root, input}) do
+    input = simplify(input)
+    forest = create_disjoint_set(input)
 
+    input
+    |> Enum.flat_map(fn {var1, expr} ->
+      var1 = find(forest, var1)
+
+      case expr do
+        {:+, var2, const} ->
+          [{var1, {:+, find(forest, var2), const}}]
+
+        {:between, var2, var3} ->
+          [var2, var3] =
+            [var2, var3]
+            |> Enum.map(&find(forest, &1))
+            |> Enum.sort
+          [{var1, {:between, var2, var3}}]
+
+        var2 when is_binary(var2) ->
+          []
+
+        {:const, _} ->
+          [{var1, expr}]
+      end
+    end)
+    |> Enum.sort()
+    |> Enum.dedup()
+    |> then(fn simplified ->
+      {find(forest, root), simplified}
+    end)
+  end
+
+  defp create_disjoint_set(input) do
     locations =
-      blarf(simplified)
+      blarf(input)
       |> Enum.sort()
       |> Enum.dedup()
 
     forest = union_find_init(locations)
 
-    forest =
-      Enum.reduce(simplified, forest, fn {var, e}, forest ->
-        if is_binary(e) do
-          {_, forest} = add_pair(forest, {var, e})
-          forest
-        else
-          forest
-        end
-      end)
-
-    #    |> Enum.filter(fn {_, {_, count}} -> count != 1 end)
-    #    |> tap(&:io.format("~p\n", [&1]))
-
-    Enum.group_by(forest, fn {node, _} ->
-      find(forest, node)
+    Enum.reduce(input, forest, fn {var, e}, forest ->
+      if is_binary(e) do
+        {_, forest} = add_pair(forest, {var, e})
+        forest
+      else
+        forest
+      end
     end)
-    |> Enum.map(fn {_, list} ->
-      Enum.map(list, &elem(&1, 0))
-      |> Enum.sort()
-    end)
-    |> Enum.filter(&(length(&1) != 1))
-    |> Enum.sort()
-    |> Enum.map(fn list ->
-      Enum.each(list, &:io.format("~s ", [&1]))
-      IO.puts("")
-    end)
-
-    :ok
   end
 
   defp get_sub_tree(input, var) do
@@ -185,7 +196,6 @@ defmodule Day07 do
           pair ->
             case pair do
               {{_, {:+, var1, const1}}, {_, {:+, var2, const2}}} ->
-
                 [{var1, {:+, var2, sub(const2, const1)}}, {var2, {:+, var1, sub(const1, const2)}}]
                 |> Enum.map(fn {var1, e} ->
                   case e do
