@@ -80,11 +80,8 @@ defmodule Day07 do
           [{var1, {:between, var2, var3}}]
 
         {:other_side, var2, var3} ->
-          [var2, var3] =
-            [var2, var3]
-            |> Enum.map(&find(forest, &1))
-            |> Enum.sort
-          [{var1, {:other_side, var2, var3}}]
+          # We must keep the order of the variables.
+          [{var1, {:other_side, find(forest, var2), find(forest, var3)}}]
 
         var2 when is_binary(var2) ->
           []
