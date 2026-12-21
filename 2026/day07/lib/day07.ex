@@ -59,10 +59,10 @@ defmodule Day07 do
       |> Enum.sort()
 
     {root, input} = fixpoint(&simp/1, {"X", input})
-    _sub_tree = get_sub_tree(input, root)
+    sub_tree = get_sub_tree(input, root)
     IO.inspect(root, label: :root)
 
-    Enum.each(input, fn {v, e} ->
+    Enum.each(sub_tree, fn {v, e} ->
       :io.format("~s = ~s\n", [v, print_expr(e)])
     end)
   end
@@ -75,26 +75,10 @@ defmodule Day07 do
     |> Enum.flat_map(fn {var1, expr} ->
       var1 = find(forest, var1)
 
-      case expr do
-        {:+, var2, const} ->
-          [{var1, {:+, find(forest, var2), const}}]
-
-        {:between, var2, var3} ->
-          [var2, var3] =
-            [var2, var3]
-            |> Enum.map(&find(forest, &1))
-            |> Enum.sort()
-
-          [{var1, {:between, var2, var3}}]
-
-        {:other_side, var2, var3} ->
-          # We must keep the order of the variables.
-          [{var1, {:other_side, find(forest, var2), find(forest, var3)}}]
-
+      case simp_expr(expr, forest) do
         var2 when is_binary(var2) ->
           []
-
-        {:const, _} ->
+        expr ->
           [{var1, expr}]
       end
     end)
@@ -105,6 +89,43 @@ defmodule Day07 do
       IO.puts("#{root} => #{new_root}")
       {new_root, simplified}
     end)
+  end
+
+  defp simp_expr(expr, forest) do
+      case expr do
+        {:+, b, c} ->
+          {:+, simp_expr(b, forest), simp_expr(c, forest)}
+
+        {:div, b, c} ->
+          {:div, simp_expr(b, forest), simp_expr(c, forest)}
+
+        {:*, b, c} ->
+          {:*, simp_expr(b, forest), simp_expr(c, forest)}
+
+        {:-, b, c} ->
+          {:-, simp_expr(b, forest), simp_expr(c, forest)}
+
+        {:between, var2, var3} ->
+          [var2, var3] =
+            [var2, var3]
+            |> Enum.map(&find(forest, &1))
+            |> Enum.sort()
+
+          {:between, var2, var3}
+
+        {:other_side, var2, var3} ->
+          # We must keep the order of the variables.
+          {:other_side, find(forest, var2), find(forest, var3)}
+
+        {:const, _} ->
+          expr
+
+        _ when is_binary(expr) ->
+          find(forest, expr)
+
+        _ when is_integer(expr) ->
+          expr
+      end
   end
 
   def show_eq(forest) do
@@ -146,8 +167,17 @@ defmodule Day07 do
       {:const, {x, y}} ->
         "(#{x}, #{y})"
 
-      {:+, var, const} ->
-        [:erlang.binary_to_list(var), " + ", print_expr(const)]
+      {:+, b, c} ->
+        [print_expr(b), " + ", print_expr(c)]
+
+      {:-, b, c} ->
+        [print_expr(b), " - ", print_expr(c)]
+
+      {:div, b, c} ->
+        ["div(", print_expr(b), ", ", print_expr(c), ")"]
+
+      {:*, b, c} ->
+        [print_expr(b), " * ", print_expr(c)]
 
       {:between, e1, e2} ->
         "between(#{print_expr(e1)}, #{print_expr(e2)})"
@@ -156,7 +186,10 @@ defmodule Day07 do
         "other_side(#{print_expr(e1)}, #{print_expr(e2)})"
 
       var when is_binary(var) ->
-        :erlang.binary_to_list(var)
+        var
+
+      int when is_integer(int) ->
+        Integer.to_string(int)
     end
   end
 
@@ -188,8 +221,8 @@ defmodule Day07 do
       end)
       |> then(fn new ->
         case Enum.find_value(new, fn
-               {^next, {:const, _}} = value ->
-                 value
+#               {^next, {:const, _}} = value ->
+#                 value
 
                _ ->
                  nil
@@ -323,7 +356,7 @@ defmodule Day07 do
                 :erlang.error({:inconsistent, var, c1, c2})
 
               {{v, e1}, {_, e2}} ->
-                IO.inspect({v, e1, e2}, label: :other)
+#                IO.inspect({v, e1, e2}, label: :other)
                 []
             end
         end)
@@ -332,11 +365,16 @@ defmodule Day07 do
     add2 =
       Enum.flat_map(input, fn {a, expr} ->
         case expr do
-          {:+, b, {:const, location}} ->
-            [{b, {:+, a, {:const, neg(location)}}}]
+#          {:+, b, {:const, location}} ->
+#            [{b, {:+, a, {:const, neg(location)}}}]
 
 #          {:between, b, c} ->
 #            [{b, {:other_side, a, c}}, {c, {:other_side, a, b}}]
+
+          {:between, b, c} ->
+            [{a, {:div, {:+, b, c}, 2}},
+             {b, {:-, {:*, 2, a}, c}},
+             {c, {:-, {:*, 2, a}, b}}]
 
           _ ->
             []

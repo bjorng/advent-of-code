@@ -11,7 +11,7 @@ defmodule Day07Test do
   end
 
   test "part 2 with example" do
-    assert Day07.part2(example4()) == nil
+    assert Day07.part2(example2()) == nil
     #    assert Day07.part2(example()) == nil
   end
 
