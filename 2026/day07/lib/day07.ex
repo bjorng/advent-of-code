@@ -36,9 +36,6 @@ defmodule Day07 do
   defp mul({:const, a}, {:const, b}) do
     {:const, mul(a, b)}
   end
-  defp mul(a, {:const, b}) when is_integer(a) do
-    {:const, mul(a, b)}
-  end
 
   defp mul(const, {x, y}) when is_integer(const), do: {const * x, const * y}
 
@@ -141,6 +138,18 @@ defmodule Day07 do
       _ when is_integer(expr) ->
         expr
     end
+    |> simp_eval
+  end
+
+  defp simp_eval(e) do
+    case e do
+      {:+, {:const, _} = b, {:const, _} = c} ->
+        add(b, c)
+      {:*, {:const, _} = b, {:const, _} = c} ->
+        mul(b, c)
+      _ ->
+        e
+    end
   end
 
   def show_eq(forest) do
@@ -181,6 +190,9 @@ defmodule Day07 do
     case e do
       {:const, {x, y}} ->
         "(#{x}, #{y})"
+
+      {:const, int} when is_integer(int) ->
+        Integer.to_string(int)
 
       {:+, b, c} ->
         [print_expr(b), " + ", print_expr(c)]
@@ -360,8 +372,8 @@ defmodule Day07 do
 
             [
               {a, {:div, {:+, const_b, const_c}, 2}},
-              {b, {:-, {:*, 2, const_a}, const_c}},
-              {c, {:-, {:*, 2, const_a}, const_b}}
+              {b, {:-, {:*, {:const, 2}, const_a}, const_c}},
+              {c, {:-, {:*, {:const, 2}, const_a}, const_b}}
             ]
             |> Enum.map(&normalize/1)
 
