@@ -33,6 +33,15 @@ defmodule Day07 do
 
   defp add({x0, y0}, {x1, y1}), do: {x0 + x1, y0 + y1}
 
+  defp mul({:const, a}, {:const, b}) do
+    {:const, mul(a, b)}
+  end
+  defp mul(a, {:const, b}) when is_integer(a) do
+    {:const, mul(a, b)}
+  end
+
+  defp mul(const, {x, y}) when is_integer(const), do: {const * x, const * y}
+
   defp sub({:const, a}, {:const, b}) do
     {:const, sub(a, b)}
   end
@@ -414,6 +423,8 @@ defmodule Day07 do
     #    |> IO.inspect
   end
 
+  defp get_const(_groupds, const) when is_integer(const), do: const
+  defp get_const(_groupds, {:const, _} = const), do: const
   defp get_const(groups, var) do
     case groups do
       %{^var => list} ->
