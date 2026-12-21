@@ -71,13 +71,20 @@ defmodule Day07 do
     input = simplify(input)
     forest = create_disjoint_set(input)
 
+    constants =
+      Enum.filter(input, fn {a, expr} ->
+        match?({:const, _}, expr)
+      end)
+      |> Map.new()
+
     input
     |> Enum.flat_map(fn {var1, expr} ->
       var1 = find(forest, var1)
 
-      case simp_expr(expr, forest) do
+      case simp_expr(expr, forest, constants) do
         var2 when is_binary(var2) ->
           []
+
         expr ->
           [{var1, expr}]
       end
@@ -91,41 +98,40 @@ defmodule Day07 do
     end)
   end
 
-  defp simp_expr(expr, forest) do
-      case expr do
-        {:+, b, c} ->
-          {:+, simp_expr(b, forest), simp_expr(c, forest)}
+  defp simp_expr(expr, forest, constants) do
+    case expr do
+      {:+, b, c} ->
+        {:+, simp_expr(b, forest, constants), simp_expr(c, forest, constants)}
 
-        {:div, b, c} ->
-          {:div, simp_expr(b, forest), simp_expr(c, forest)}
+      {:div, b, c} ->
+        {:div, simp_expr(b, forest, constants), simp_expr(c, forest, constants)}
 
-        {:*, b, c} ->
-          {:*, simp_expr(b, forest), simp_expr(c, forest)}
+      {:*, b, c} ->
+        {:*, simp_expr(b, forest, constants), simp_expr(c, forest, constants)}
 
-        {:-, b, c} ->
-          {:-, simp_expr(b, forest), simp_expr(c, forest)}
+      {:-, b, c} ->
+        {:-, simp_expr(b, forest, constants), simp_expr(c, forest, constants)}
 
-        {:between, var2, var3} ->
-          [var2, var3] =
-            [var2, var3]
-            |> Enum.map(&find(forest, &1))
-            |> Enum.sort()
+      {:between, var2, var3} ->
+        [var2, var3] =
+          [var2, var3]
+          |> Enum.map(&find(forest, &1))
+          |> Enum.sort()
 
-          {:between, var2, var3}
+        {:between, var2, var3}
 
-        {:other_side, var2, var3} ->
-          # We must keep the order of the variables.
-          {:other_side, find(forest, var2), find(forest, var3)}
+      {:const, _} ->
+        expr
 
-        {:const, _} ->
-          expr
+      _ when is_binary(expr) ->
+        case constants do
+          %{^expr => {:const, _} = const} -> const
+          %{} -> find(forest, expr)
+        end
 
-        _ when is_binary(expr) ->
-          find(forest, expr)
-
-        _ when is_integer(expr) ->
-          expr
-      end
+      _ when is_integer(expr) ->
+        expr
+    end
   end
 
   def show_eq(forest) do
@@ -221,8 +227,8 @@ defmodule Day07 do
       end)
       |> then(fn new ->
         case Enum.find_value(new, fn
-#               {^next, {:const, _}} = value ->
-#                 value
+               #               {^next, {:const, _}} = value ->
+               #                 value
 
                _ ->
                  nil
@@ -282,59 +288,14 @@ defmodule Day07 do
             case pair do
               {{_, {:+, var1, const1}}, {_, {:+, var2, const2}}} ->
                 [{var1, {:+, var2, sub(const2, const1)}}, {var2, {:+, var1, sub(const1, const2)}}]
-                |> Enum.map(fn {var1, e} ->
-                  case e do
-                    {:+, var2, {:const, {0, 0}}} ->
-                      {var1, var2}
-
-                    _ ->
-                      {var1, e}
-                  end
-                end)
 
               {{_, {:const, _} = const1}, {_, {:+, var2, const2}}} ->
                 [{var2, sub(const1, const2)}]
-                |> Enum.map(fn {var1, e} ->
-                  case e do
-                    {:+, var2, {:const, {0, 0}}} ->
-                      {var1, var2}
-
-                    _ ->
-                      {var1, e}
-                  end
-                end)
 
               {{_, {:+, var1, const1}}, {_, {:const, _} = const2}} ->
                 [{var1, sub(const2, const1)}]
-                |> Enum.map(fn {var1, e} ->
-                  case e do
-                    {:+, var2, {:const, {0, 0}}} ->
-                      {var1, var2}
-
-                    _ ->
-                      {var1, e}
-                  end
-                end)
 
               {{_, {:between, a, b}}, {_, {:between, c, d}}} ->
-                cond do
-                  b === c ->
-                    [{a, d}]
-
-                  b === d ->
-                    [{a, c}]
-
-                  a === c ->
-                    [{b, d}]
-
-                  a === d ->
-                    [{b, c}]
-
-                  true ->
-                    []
-                end
-
-              {{_, {:other_side, a, b}}, {_, {:other_side, c, d}}} ->
                 cond do
                   b === c ->
                     [{a, d}]
@@ -356,25 +317,44 @@ defmodule Day07 do
                 :erlang.error({:inconsistent, var, c1, c2})
 
               {{v, e1}, {_, e2}} ->
-#                IO.inspect({v, e1, e2}, label: :other)
                 []
             end
         end)
+      end)
+      |> Enum.flat_map(fn
+        {a, expr} when is_binary(a) ->
+          case expr do
+            {:+, b, {:const, {0, 0}}} ->
+              [{a, b}]
+
+            _ ->
+              [{a, expr}]
+          end
+
+        _ ->
+          []
       end)
 
     add2 =
       Enum.flat_map(input, fn {a, expr} ->
         case expr do
-#          {:+, b, {:const, location}} ->
-#            [{b, {:+, a, {:const, neg(location)}}}]
+          #          {:+, b, {:const, location}} ->
+          #            [{b, {:+, a, {:const, neg(location)}}}]
 
-#          {:between, b, c} ->
-#            [{b, {:other_side, a, c}}, {c, {:other_side, a, b}}]
+          #          {:between, b, c} ->
+          #            [{b, {:other_side, a, c}}, {c, {:other_side, a, b}}]
 
           {:between, b, c} ->
-            [{a, {:div, {:+, b, c}, 2}},
-             {b, {:-, {:*, 2, a}, c}},
-             {c, {:-, {:*, 2, a}, b}}]
+            const_a = get_const(groups, a) || a
+            const_b = get_const(groups, b) || b
+            const_c = get_const(groups, c) || c
+
+            [
+              {a, {:div, {:+, const_b, const_c}, 2}},
+              {b, {:-, {:*, 2, const_a}, const_c}},
+              {c, {:-, {:*, 2, const_a}, const_b}}
+            ]
+            |> Enum.map(&normalize/1)
 
           _ ->
             []
@@ -384,16 +364,20 @@ defmodule Day07 do
     add3 =
       Enum.flat_map(input, fn {a, expr} ->
         case expr do
-          {:+, b, const} ->
+          {:+, b, const} when is_binary(b) and not is_binary(const) ->
             case {get_const(groups, a), get_const(groups, b)} do
               {nil, nil} ->
                 []
+
               {nil, b} ->
                 [{a, add(b, const)}]
+
               {a, nil} ->
                 [{b, sub(a, const)}]
+
               {a, b} ->
-                ^a = add(b, const) # Assertion
+                # Assertion
+                ^a = add(b, const)
                 []
             end
 
@@ -415,24 +399,6 @@ defmodule Day07 do
                 []
             end
 
-          {:other_side, b, c} ->
-            case {get_const(groups, a), get_const(groups, b), get_const(groups, c)} do
-              {nil, nil, nil} ->
-                []
-
-              {_, b, c} when not is_nil(b) and not is_nil(c) ->
-                [{a, other_side(b, c)}]
-
-              {a, nil, c} when not is_nil(a) and not is_nil(c) ->
-                [{b, div2(add(a, c))}]
-
-              {a, b, nil} when not is_nil(a) and not is_nil(b) ->
-                [{c, sub(add(b, b), a)}]
-
-              {_, _, _} ->
-                []
-            end
-
           _ ->
             []
         end
@@ -441,6 +407,11 @@ defmodule Day07 do
     (add1 ++ add2 ++ add3 ++ input)
     |> Enum.sort()
     |> Enum.dedup()
+  end
+
+  defp normalize(e) do
+    e
+    #    |> IO.inspect
   end
 
   defp get_const(groups, var) do
