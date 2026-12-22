@@ -116,7 +116,8 @@ defmodule Day07 do
         {:-, {:*, {:const, c1}, b}, {:const, c2}} when is_binary(b) ->
           # a = c1 * b - c2
           # a - c1 * b = -c2
-          [{[{1, a}, {-c1, b}], neg(c2)}]
+          # c2 = -a + c1
+          [{[{-1, a}, {c1, b}], c2}]
 
         {:-, {:*, {:const, c}, b}, d} when is_binary(b) and is_binary(d) ->
           # a = b * c - d
@@ -127,11 +128,11 @@ defmodule Day07 do
         {:div, {:+, {:const, c1}, b}, {:const, c2}} when is_binary(b) ->
           case Enum.find(input, &match?({^a, {:const, _}}, &1)) do
             {^a, value} ->
-              IO.inspect {a, expr}, label: :yes
+              IO.inspect {value, expr}, label: :yes
               # a = (b + c1) / c2
               # a * c2 = b + c1
               # b = a * c2 - c1
-              {:const, c} = sub(mul(a, c2), c1)
+              {:const, c} = sub(mul(value, c2), c1)
               [{[{1, b}], c}]
             _ ->
               IO.inspect {a, expr}, label: :nope
@@ -144,7 +145,7 @@ defmodule Day07 do
         {:div, {:+, b, d}, {:const, c}} when is_binary(b) and is_binary(d) ->
           case Enum.find(input, &match?({^a, {:const, _}}, &1)) do
             {^a, value} ->
-              IO.inspect {a, expr}, label: :yes
+              IO.inspect {value, expr}, label: :yes
               # a = (b + d) / c
               # c * a = b + d
               # b + d = c * a
