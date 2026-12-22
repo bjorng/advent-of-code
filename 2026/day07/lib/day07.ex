@@ -354,19 +354,13 @@ defmodule Day07 do
     add2 =
       Enum.flat_map(input, fn {a, expr} ->
         case expr do
-          #          {:+, b, {:const, location}} ->
-          #            [{b, {:+, a, {:const, neg(location)}}}]
 
-          #          {:between, b, c} ->
-          #            [{b, {:other_side, a, c}}, {c, {:other_side, a, b}}]
-
-          {:between, b, c} ->
+          {:div, {:+, b, c}, {:const, 2}} ->
             const_a = get_const(groups, a) || a
             const_b = get_const(groups, b) || b
             const_c = get_const(groups, c) || c
 
             [
-              {a, {:div, {:+, const_b, const_c}, {:const, 2}}},
               {b, {:-, {:*, {:const, 2}, const_a}, const_c}},
               {c, {:-, {:*, {:const, 2}, const_a}, const_b}}
             ]
