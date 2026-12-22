@@ -38,6 +38,7 @@ defmodule Day07 do
   end
 
   defp mul(const, {x, y}) when is_integer(const), do: {const * x, const * y}
+  defp mul({x, y}, const) when is_integer(const), do: {const * x, const * y}
 
   defp sub({:const, a}, {:const, b}) do
     {:const, sub(a, b)}
@@ -89,8 +90,8 @@ defmodule Day07 do
     nil
   end
 
-  defp make_equations(es) do
-    Enum.flat_map(es, fn {a, expr} ->
+  defp make_equations(input) do
+    Enum.flat_map(input, fn {a, expr} ->
       case expr do
         {:const, c} ->
           [{[{1, a}], c}]
@@ -129,10 +130,19 @@ defmodule Day07 do
           [{[{c2, a}, {-1, b}], c1}]
 
         {:div, {:+, b, d}, {:const, c}} when is_binary(b) and is_binary(d) ->
-          # a = (b + d) / c
-          # c * a = b + d
-          # c * a - b - d = {0, 0}
-          [{[{c, a}, {-1, b}, {-1, d}], {0, 0}}]
+          case Enum.find(input, &match?({^a, {:const, _}}, &1)) do
+            {^a, value} ->
+              # a = (b + d) / c
+              # c * a = b + d
+              # b + d = c * a
+              {:const, c}  = mul({:const, c}, value)
+              [{[{1, b}, {1, d}], c}]
+            nil ->
+              # a = (b + d) / c
+              # c * a = b + d
+              # c * a - b - d = {0, 0}
+              [{[{c, a}, {-1, b}, {-1, d}], {0, 0}}]
+          end
       end
     end)
     |> Enum.map(fn {list, const} ->
