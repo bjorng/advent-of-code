@@ -62,27 +62,30 @@ defmodule Day07 do
       |> Enum.sort()
 
     {root, input} = fixpoint(&simp/1, {"X", input})
-    sub_tree = get_sub_tree(input, root)
-#    IO.inspect(root, label: :root)
+    #    sub_tree = get_sub_tree(input, root)
+    #    IO.inspect(root, label: :root)
 
-#    Enum.each(sub_tree, fn {v, e} ->
-#      :io.format("~s = ~s\n", [v, print_expr(e)])
-#    end)
+    #    Enum.each(sub_tree, fn {v, e} ->
+    #      :io.format("~s = ~s\n", [v, print_expr(e)])
+    #    end)
 
-    make_equations(sub_tree)
+    make_equations(input)
+    |> relevant_equations(root)
     |> Enum.map(fn {list, {x, y}} ->
       list
       |> Enum.flat_map(fn {n, var} ->
         case n do
           0 -> []
           1 -> [var]
+          -1 -> ["-#{var}"]
           _ -> ["#{n}*#{var}"]
         end
       end)
       |> Enum.join(" + ")
       |> then(&[&1, " = (#{x}, #{y})\n"])
     end)
-    |> then(&IO.puts/1)
+    |> IO.puts()
+
     nil
   end
 
@@ -135,9 +138,8 @@ defmodule Day07 do
     |> Enum.map(fn {list, const} ->
       {Enum.sort_by(list, &elem(&1, 1)), const}
     end)
-    |> Enum.sort
-    |> Enum.dedup
-    |> IO.inspect
+    |> Enum.sort()
+    |> Enum.dedup()
   end
 
   defp simp({root, input}) do
@@ -284,6 +286,38 @@ defmodule Day07 do
 
       int when is_integer(int) ->
         Integer.to_string(int)
+    end
+  end
+
+  defp relevant_equations(input, var) do
+    {result, _} = do_relevant_equations(input, var, MapSet.new(), [])
+
+    result
+    |> Enum.sort()
+    |> Enum.dedup()
+  end
+
+  defp do_relevant_equations(input, next, seen, result) do
+    if MapSet.member?(seen, next) do
+      {result, seen}
+    else
+      seen = MapSet.put(seen, next)
+
+      Enum.filter(input, fn e ->
+        Enum.any?(get_vars(e), &(&1 == next))
+      end)
+      |> then(fn new ->
+        result = new ++ result
+
+        new
+        |> Enum.flat_map(fn {list, _} ->
+          Enum.map(list, &elem(&1, 1))
+        end)
+        |> Enum.uniq()
+        |> Enum.reduce({result, seen}, fn var, {result, seen} ->
+          do_relevant_equations(input, var, seen, result)
+        end)
+      end)
     end
   end
 
