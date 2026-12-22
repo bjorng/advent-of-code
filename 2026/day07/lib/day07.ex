@@ -61,20 +61,29 @@ defmodule Day07 do
       |> parse()
       |> Enum.sort()
 
-    IO.inspect(input)
-
     {root, input} = fixpoint(&simp/1, {"X", input})
     sub_tree = get_sub_tree(input, root)
-    IO.inspect(root, label: :root)
+#    IO.inspect(root, label: :root)
 
 #    Enum.each(sub_tree, fn {v, e} ->
 #      :io.format("~s = ~s\n", [v, print_expr(e)])
 #    end)
 
     make_equations(sub_tree)
-    |> Enum.each(fn eq ->
-      :io.format("~p\n", [eq])
+    |> Enum.map(fn {list, {x, y}} ->
+      list
+      |> Enum.sort_by(&elem(&1, 1))
+      |> Enum.flat_map(fn {n, var} ->
+        case n do
+          0 -> []
+          1 -> [var]
+          _ -> ["#{n}*#{var}"]
+        end
+      end)
+      |> Enum.join(" + ")
+      |> then(&[&1, " = (#{x}, #{y})\n"])
     end)
+    |> then(&IO.puts/1)
   end
 
   defp make_equations(es) do
@@ -110,19 +119,21 @@ defmodule Day07 do
           # a + d - b * c = {0, 0}
           [{[{1, a}, {1, d}, {-c, b}], {0, 0}}]
 
-        {:div, {:+, b, c}, {:const, d}} when is_binary(b) and is_binary(c) ->
-          # a = (b + c) / d
-          # d * a = b + c
-          # d * a - b = c
-          [{[{d, a}, {-1, b}], c}]
-
         {:div, {:+, {:const, c1}, b}, {:const, c2}} when is_binary(b) ->
           # a = (b + c1) / c2
           # c2 * a = b + c1
           # c2 * a - b = c1
           [{[{c2, a}, {-1, b}], c1}]
+
+        {:div, {:+, b, d}, {:const, c}} when is_binary(b) and is_binary(d) ->
+          # a = (b + d) / c
+          # c * a = b + d
+          # c * a - b - d = {0, 0}
+          [{[{c, a}, {-1, b}, {-1, d}], {0, 0}}]
       end
     end)
+    |> Enum.sort
+    |> Enum.dedup
   end
 
   defp simp({root, input}) do
@@ -151,7 +162,6 @@ defmodule Day07 do
     |> Enum.dedup()
     |> then(fn simplified ->
       new_root = find(forest, root)
-      IO.puts("#{root} => #{new_root}")
       {new_root, simplified}
     end)
   end
@@ -382,14 +392,6 @@ defmodule Day07 do
                 :erlang.error({:inconsistent, var, c1, c2})
 
               {{_v, _e1}, {_, _e2}} ->
-                case pair do
-                  {{_, {:div, _, _} = e1}, {_, {:div, _, _} = e2}} ->
-                    IO.inspect({e1, e2}, label: :blurf)
-
-                  _ ->
-                    nil
-                end
-
                 []
             end
         end)
