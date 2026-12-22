@@ -120,10 +120,18 @@ defmodule Day07 do
           [{[{-1, a}, {c1, b}], c2}]
 
         {:-, {:*, {:const, c}, b}, d} when is_binary(b) and is_binary(d) ->
-          # a = b * c - d
-          # a + d = b * c
-          # a + d - b * c = {0, 0}
-          [{[{1, a}, {1, d}, {-c, b}], {0, 0}}]
+          case Enum.find(input, &match?({^a, {:const, _}}, &1)) do
+            {^a, {:const, value}} ->
+              # a = b * c - d
+              # a + d = b * c
+              # -d + b * c = a
+              [{[{-1, d}, {c, b}], value}]
+            nil ->
+              # a = b * c - d
+              # a + d = b * c
+              # a + d - b * c = {0, 0}
+              [{[{1, a}, {1, d}, {-c, b}], {0, 0}}]
+          end
 
         {:div, {:+, {:const, c1}, b}, {:const, c2}} when is_binary(b) ->
           case Enum.find(input, &match?({^a, {:const, _}}, &1)) do
