@@ -71,7 +71,7 @@ defmodule Day07 do
     #    end)
 
     make_equations(input)
-#    |> relevant_equations(root)
+    |> relevant_equations(root)
     |> Enum.map(fn {list, {x, y}} ->
       list
       |> Enum.flat_map(fn {n, var} ->
@@ -120,12 +120,12 @@ defmodule Day07 do
 
         {:-, {:*, {:const, c}, b}, d} when is_binary(b) and is_binary(d) ->
           case Enum.find(input, &match?({^a, {:const, _}}, &1)) do
-            {^a, {:const, value}} ->
+            {^a, {:const, value}, _} ->
               # a = b * c - d
               # a + d = b * c
               # -d + b * c = a
               [{[{-1, d}, {c, b}], value}]
-            nil ->
+            _ ->
               # a = b * c - d
               # a + d = b * c
               # a + d - b * c = {0, 0}
@@ -134,7 +134,7 @@ defmodule Day07 do
 
         {:div, {:+, {:const, c1}, b}, {:const, c2}} when is_binary(b) ->
           case Enum.find(input, &match?({^a, {:const, _}}, &1)) do
-            {^a, value} ->
+            {^a, value, _} ->
               # a = (b + c1) / c2
               # a * c2 = b + c1
               # b = a * c2 - c1
@@ -149,19 +149,34 @@ defmodule Day07 do
 
         {:div, {:+, b, d}, {:const, c}} when is_binary(b) and is_binary(d) ->
           case Enum.find(input, &match?({^a, {:const, _}}, &1)) do
-            {^a, value} ->
+            {^a, value, _} ->
               # a = (b + d) / c
               # c * a = b + d
               # b + d = c * a
               {:const, c}  = mul({:const, c}, value)
               [{[{1, b}, {1, d}], c}]
-            nil ->
+            _ ->
               # a = (b + d) / c
               # c * a = b + d
               # c * a - b - d = {0, 0}
               [{[{c, a}, {-1, b}, {-1, d}], {0, 0}}]
           end
       end
+      |> Enum.map(fn {[{n, a} | vs], d} = eq ->
+        case Enum.find(input, &match?({^a, {:const, _}}, &1)) do
+          {^a, {:const, value}} ->
+            {vs, sub(d, mul(n, value))}
+          nil ->
+            eq
+        end
+      end)
+    end)
+    |> then(fn equations ->
+      Enum.reject(equations, fn {terms, value} ->
+        terms = for {n, var} <- terms, do: {-n, var}
+        neg_eq = {terms, neg(value)}
+        Enum.member?(equations, neg_eq)
+      end)
     end)
     |> Enum.map(fn {list, const} ->
       {Enum.sort_by(list, &elem(&1, 1)), const}
@@ -175,7 +190,7 @@ defmodule Day07 do
     forest = create_disjoint_set(input)
 
     constants =
-      Enum.filter(input, fn {a, expr} ->
+      Enum.filter(input, fn {_, expr} ->
         match?({:const, _}, expr)
       end)
       |> Map.new()
@@ -344,36 +359,6 @@ defmodule Day07 do
         |> Enum.uniq()
         |> Enum.reduce({result, seen}, fn var, {result, seen} ->
           do_relevant_equations(input, var, seen, result)
-        end)
-      end)
-    end
-  end
-
-  defp get_sub_tree(input, var) do
-    {result, _} = do_get_sub_tree(input, var, MapSet.new(), [])
-
-    result
-    |> Enum.sort()
-    |> Enum.dedup()
-  end
-
-  defp do_get_sub_tree(input, next, seen, result) do
-    if MapSet.member?(seen, next) do
-      {result, seen}
-    else
-      seen = MapSet.put(seen, next)
-
-      Enum.filter(input, fn e ->
-        Enum.any?(get_vars(e), &(&1 == next))
-      end)
-      |> then(fn new ->
-        result = new ++ result
-
-        get_vars(new)
-        |> List.flatten()
-        |> Enum.uniq()
-        |> Enum.reduce({result, seen}, fn var, {result, seen} ->
-          do_get_sub_tree(input, var, seen, result)
         end)
       end)
     end
