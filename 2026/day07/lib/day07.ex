@@ -70,8 +70,44 @@ defmodule Day07 do
     #      :io.format("~s = ~s\n", [v, print_expr(e)])
     #    end)
 
-    make_equations(input)
-    |> relevant_equations(root)
+    equations =
+      make_equations(input)
+      |> tap(&check_equations/1)
+      |> relevant_equations(root)
+      |> tap(&print_equations/1)
+
+    solve(equations, %{})
+  end
+
+  defp solve(equations, solutions) do
+    choose_var(equations)
+  end
+
+  defp choose_var(equations) do
+    eq_vars =
+      Enum.map(equations, fn {list, _} ->
+        Enum.map(list, &elem(&1, 1))
+      end)
+
+    freq =
+      eq_vars
+      |> Enum.concat
+      |> Enum.frequencies()
+
+    eq_vars
+    |> Enum.flat_map(fn vars ->
+      n = length(vars)
+      Enum.map(vars, fn var ->
+        {Map.get(freq, var) * n, var}
+      end)
+    end)
+    |> Enum.sort
+    |> hd
+    |> elem(1)
+  end
+
+  defp print_equations(equations) do
+    equations
     |> Enum.map(fn {list, {x, y}} ->
       list
       |> Enum.flat_map(fn {n, var} ->
@@ -85,9 +121,21 @@ defmodule Day07 do
       |> Enum.join(" + ")
       |> then(&[&1, " = (#{x}, #{y})\n"])
     end)
-    |> IO.puts()
+    |> IO.puts
+  end
 
-    nil
+  defp check_equations(es) do
+    es
+    |> Enum.group_by(&elem(&1, 0))
+    |> Enum.each(fn {_, list} ->
+      case Enum.frequencies_by(list, &elem(&1, 1)) |> Map.to_list() do
+        [_] ->
+          nil
+
+        _freq ->
+          raise "inconsistent"
+      end
+    end)
   end
 
   defp make_equations(input) do
@@ -99,7 +147,7 @@ defmodule Day07 do
         {:+, {:const, c}, b} ->
           # a = c + b
           # a - b = c
-          [{[{1, a}, {1, b}], c}]
+          [{[{1, a}, {-1, b}], c}]
 
         {:+, {:*, {:const, c}, b}, d} when is_binary(b) and is_binary(d) ->
           # a = b * c + d
@@ -119,53 +167,28 @@ defmodule Day07 do
           [{[{-1, a}, {c1, b}], c2}]
 
         {:-, {:*, {:const, c}, b}, d} when is_binary(b) and is_binary(d) ->
-          case Enum.find(input, &match?({^a, {:const, _}}, &1)) do
-            {^a, {:const, value}, _} ->
-              # a = b * c - d
-              # a + d = b * c
-              # -d + b * c = a
-              [{[{-1, d}, {c, b}], value}]
-            _ ->
-              # a = b * c - d
-              # a + d = b * c
-              # a + d - b * c = {0, 0}
-              [{[{1, a}, {1, d}, {-c, b}], {0, 0}}]
-          end
+          # a = b * c - d
+          # a + d = b * c
+          # a + d - b * c = {0, 0}
+          [{[{1, a}, {1, d}, {-c, b}], {0, 0}}]
 
         {:div, {:+, {:const, c1}, b}, {:const, c2}} when is_binary(b) ->
-          case Enum.find(input, &match?({^a, {:const, _}}, &1)) do
-            {^a, value, _} ->
-              # a = (b + c1) / c2
-              # a * c2 = b + c1
-              # b = a * c2 - c1
-              {:const, c} = sub(mul(value, c2), c1)
-              [{[{1, b}], c}]
-            _ ->
-              # a = (b + c1) / c2
-              # c2 * a = b + c1
-              # c2 * a - b = c1
-              [{[{c2, a}, {-1, b}], c1}]
-          end
+          # a = (b + c1) / c2
+          # c2 * a = b + c1
+          # c2 * a - b = c1
+          [{[{c2, a}, {-1, b}], c1}]
 
         {:div, {:+, b, d}, {:const, c}} when is_binary(b) and is_binary(d) ->
-          case Enum.find(input, &match?({^a, {:const, _}}, &1)) do
-            {^a, value, _} ->
-              # a = (b + d) / c
-              # c * a = b + d
-              # b + d = c * a
-              {:const, c}  = mul({:const, c}, value)
-              [{[{1, b}, {1, d}], c}]
-            _ ->
-              # a = (b + d) / c
-              # c * a = b + d
-              # c * a - b - d = {0, 0}
-              [{[{c, a}, {-1, b}, {-1, d}], {0, 0}}]
-          end
+          # a = (b + d) / c
+          # c * a = b + d
+          # c * a - b - d = {0, 0}
+          [{[{c, a}, {-1, b}, {-1, d}], {0, 0}}]
       end
       |> Enum.map(fn {[{n, a} | vs], d} = eq ->
         case Enum.find(input, &match?({^a, {:const, _}}, &1)) do
           {^a, {:const, value}} ->
             {vs, sub(d, mul(n, value))}
+
           nil ->
             eq
         end
