@@ -72,7 +72,6 @@ defmodule Day07 do
     make_equations(sub_tree)
     |> Enum.map(fn {list, {x, y}} ->
       list
-      |> Enum.sort_by(&elem(&1, 1))
       |> Enum.flat_map(fn {n, var} ->
         case n do
           0 -> []
@@ -84,6 +83,7 @@ defmodule Day07 do
       |> then(&[&1, " = (#{x}, #{y})\n"])
     end)
     |> then(&IO.puts/1)
+    nil
   end
 
   defp make_equations(es) do
@@ -132,8 +132,12 @@ defmodule Day07 do
           [{[{c, a}, {-1, b}, {-1, d}], {0, 0}}]
       end
     end)
+    |> Enum.map(fn {list, const} ->
+      {Enum.sort_by(list, &elem(&1, 1)), const}
+    end)
     |> Enum.sort
     |> Enum.dedup
+    |> IO.inspect
   end
 
   defp simp({root, input}) do
