@@ -9,10 +9,10 @@ defmodule Day07 do
 
   defp eval(expr, instructions) do
     case expr do
-      {:between, lower, upper} ->
-        {x1, y1} = eval(lower, instructions)
-        {x2, y2} = eval(upper, instructions)
-        {div(x1 + x2, 2), div(y1 + y2, 2)}
+      {:div, a, b} ->
+        {x, y} = eval(a, instructions)
+        b = eval(b, instructions)
+        {div(x, b), div(y, b)}
 
       {:+, a, b} ->
         a = eval(a, instructions)
@@ -60,6 +60,8 @@ defmodule Day07 do
       input
       |> parse()
       |> Enum.sort()
+
+    IO.inspect(input)
 
     {root, input} = fixpoint(&simp/1, {"X", input})
     sub_tree = get_sub_tree(input, root)
@@ -115,14 +117,6 @@ defmodule Day07 do
       {:-, b, c} ->
         {:-, simp_expr(b, forest, constants), simp_expr(c, forest, constants)}
 
-      {:between, var2, var3} ->
-        [var2, var3] =
-          [var2, var3]
-          |> Enum.map(&simp_expr(&1, forest, constants))
-          |> Enum.sort()
-
-        {:between, var2, var3}
-
       {:const, _} ->
         expr
 
@@ -152,9 +146,6 @@ defmodule Day07 do
       {:div, {:const, {x, y}}, {:const, c}} when is_integer(c) ->
         {:const, {div(x, c), div(y, c)}}
 
-      {:between, {:const, _} = b, {:const, _} = c} ->
-        between(b, c)
-
       _ ->
         e
     end
@@ -178,7 +169,7 @@ defmodule Day07 do
 
   defp create_disjoint_set(input) do
     locations =
-      blarf(input)
+      get_vars(input)
       |> Enum.sort()
       |> Enum.dedup()
 
@@ -214,9 +205,6 @@ defmodule Day07 do
       {:*, b, c} ->
         [print_expr(b), " * ", print_expr(c)]
 
-      {:between, e1, e2} ->
-        "between(#{print_expr(e1)}, #{print_expr(e2)})"
-
       {:other_side, e1, e2} ->
         "other_side(#{print_expr(e1)}, #{print_expr(e2)})"
 
@@ -229,73 +217,52 @@ defmodule Day07 do
   end
 
   defp get_sub_tree(input, var) do
-    {result, _} = blurf(input, var, MapSet.new(), [])
+    {result, _} = do_get_sub_tree(input, var, MapSet.new(), [])
 
     result
     |> Enum.sort()
     |> Enum.dedup()
   end
 
-  defp blurf(input, next, seen, result) do
+  defp do_get_sub_tree(input, next, seen, result) do
     if MapSet.member?(seen, next) do
       {result, seen}
     else
       seen = MapSet.put(seen, next)
 
       Enum.filter(input, fn e ->
-        case e do
-          {^next, _} -> true
-          {_, ^next} -> true
-          {_, {:between, ^next, _}} -> true
-          {_, {:between, _, ^next}} -> true
-          {_, {:other_side, ^next, _}} -> true
-          {_, {:other_side, _, ^next}} -> true
-          {_, {:+, ^next, _}} -> true
-          {_, _} -> false
-        end
+        Enum.any?(get_vars(e), &(&1 == next))
       end)
       |> then(fn new ->
-        case Enum.find_value(new, fn
-               #               {^next, {:const, _}} = value ->
-               #                 value
+        result = new ++ result
 
-               _ ->
-                 nil
-             end) do
-          nil ->
-            result = new ++ result
-
-            blarf(new)
-            |> List.flatten()
-            |> Enum.uniq()
-            |> Enum.reduce({result, seen}, fn var, {result, seen} ->
-              blurf(input, var, seen, result)
-            end)
-
-          found ->
-            {[found | result], seen}
-        end
+        get_vars(new)
+        |> List.flatten()
+        |> Enum.uniq()
+        |> Enum.reduce({result, seen}, fn var, {result, seen} ->
+          do_get_sub_tree(input, var, seen, result)
+        end)
       end)
     end
   end
 
-  defp blarf(name) when is_binary(name), do: [name]
-  defp blarf(tag) when is_atom(tag), do: []
-  defp blarf(int) when is_integer(int), do: []
+  defp get_vars(name) when is_binary(name), do: [name]
+  defp get_vars(tag) when is_atom(tag), do: []
+  defp get_vars(int) when is_integer(int), do: []
 
-  defp blarf({v, e}) do
-    blarf(v) ++ blarf(e)
+  defp get_vars({v, e}) do
+    get_vars(v) ++ get_vars(e)
   end
 
-  defp blarf({a, b, c}) do
-    blarf(a) ++ blarf(b) ++ blarf(c)
+  defp get_vars({a, b, c}) do
+    get_vars(a) ++ get_vars(b) ++ get_vars(c)
   end
 
-  defp blarf([head | tail]) do
-    blarf(head) ++ blarf(tail)
+  defp get_vars([head | tail]) do
+    get_vars(head) ++ get_vars(tail)
   end
 
-  defp blarf([]), do: []
+  defp get_vars([]), do: []
 
   defp fixpoint(f, input) do
     case f.(input) do
@@ -324,7 +291,7 @@ defmodule Day07 do
               {{_, {:+, var1, const1}}, {_, {:const, _} = const2}} ->
                 [{var1, sub(const2, const1)}]
 
-              {{_, {:between, a, b}}, {_, {:between, c, d}}} ->
+              {{_, {:div, {:+, a, b}, const}}, {_, {:div, {:+, c, d}, const}}} ->
                 cond do
                   b === c ->
                     [{a, d}]
@@ -343,7 +310,7 @@ defmodule Day07 do
                 end
                 |> then(fn result ->
                   case result do
-                    [{:const, _}, {:const, _}] ->
+                    [{{:const, _}, {:const, _}}] ->
                       []
 
                     [{{:const, _} = b, c}] ->
@@ -358,6 +325,14 @@ defmodule Day07 do
                 :erlang.error({:inconsistent, var, c1, c2})
 
               {{_v, _e1}, {_, _e2}} ->
+                case pair do
+                  {{_, {:div, _, _} = e1}, {_, {:div, _, _} = e2}} ->
+                    IO.inspect({e1, e2}, label: :blurf)
+
+                  _ ->
+                    nil
+                end
+
                 []
             end
         end)
@@ -500,7 +475,7 @@ defmodule Day07 do
         {var, coords}
 
       ["between", a, "and", b] ->
-        {var, {:between, a, b}}
+        {var, {:div, {:+, a, b}, {:const, 2}}}
 
       [coords, "from", a] ->
         {var, {:+, a, parse_coordinates(coords)}}
