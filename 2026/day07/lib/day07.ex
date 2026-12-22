@@ -47,9 +47,6 @@ defmodule Day07 do
 
   defp neg({x, y}), do: {-x, -y}
 
-  defp div2({:const, location}), do: {:const, div2(location)}
-  defp div2({x, y}), do: {div(x, 2), div(y, 2)}
-
   defp between({:const, {x0, y0}}, {:const, {x1, y1}}) do
     {:const, {div(x0 + x1, 2), div(y0 + y1, 2)}}
   end
@@ -121,7 +118,7 @@ defmodule Day07 do
       {:between, var2, var3} ->
         [var2, var3] =
           [var2, var3]
-          |> Enum.map(&find(forest, &1))
+          |> Enum.map(&simp_expr(&1, forest, constants))
           |> Enum.sort()
 
         {:between, var2, var3}
@@ -145,8 +142,19 @@ defmodule Day07 do
     case e do
       {:+, {:const, _} = b, {:const, _} = c} ->
         add(b, c)
+
+      {:-, {:const, _} = b, {:const, _} = c} ->
+        sub(b, c)
+
       {:*, {:const, _} = b, {:const, _} = c} ->
         mul(b, c)
+
+      {:div, {:const, {x, y}}, {:const, c}} when is_integer(c) ->
+        {:const, {div(x, c), div(y, c)}}
+
+      {:between, {:const, _} = b, {:const, _} = c} ->
+        between(b, c)
+
       _ ->
         e
     end
@@ -333,11 +341,23 @@ defmodule Day07 do
                   true ->
                     []
                 end
+                |> then(fn result ->
+                  case result do
+                    [{:const, _}, {:const, _}] ->
+                      []
+
+                    [{{:const, _} = b, c}] ->
+                      [{c, b}]
+
+                    _ ->
+                      result
+                  end
+                end)
 
               {{var, {:const, c1}}, {var, {:const, c2}}} when c1 != c2 ->
                 :erlang.error({:inconsistent, var, c1, c2})
 
-              {{v, e1}, {_, e2}} ->
+              {{_v, _e1}, {_, _e2}} ->
                 []
             end
         end)
@@ -371,11 +391,19 @@ defmodule Day07 do
             const_c = get_const(groups, c) || c
 
             [
-              {a, {:div, {:+, const_b, const_c}, 2}},
+              {a, {:div, {:+, const_b, const_c}, {:const, 2}}},
               {b, {:-, {:*, {:const, 2}, const_a}, const_c}},
               {c, {:-, {:*, {:const, 2}, const_a}, const_b}}
             ]
-            |> Enum.map(&normalize/1)
+            |> Enum.flat_map(fn result ->
+              case result do
+                {{:const, _}, _} ->
+                  []
+
+                _ ->
+                  [result]
+              end
+            end)
 
           _ ->
             []
@@ -430,13 +458,9 @@ defmodule Day07 do
     |> Enum.dedup()
   end
 
-  defp normalize(e) do
-    e
-    #    |> IO.inspect
-  end
-
   defp get_const(_groupds, const) when is_integer(const), do: const
   defp get_const(_groupds, {:const, _} = const), do: const
+
   defp get_const(groups, var) do
     case groups do
       %{^var => list} ->
