@@ -69,7 +69,6 @@ defmodule Day07 do
     #    Enum.each(sub_tree, fn {v, e} ->
     #      :io.format("~s = ~s\n", [v, print_expr(e)])
     #    end)
-    IO.inspect input
 
     make_equations(input)
 #    |> relevant_equations(root)
@@ -136,14 +135,12 @@ defmodule Day07 do
         {:div, {:+, {:const, c1}, b}, {:const, c2}} when is_binary(b) ->
           case Enum.find(input, &match?({^a, {:const, _}}, &1)) do
             {^a, value} ->
-              IO.inspect {value, expr}, label: :yes
               # a = (b + c1) / c2
               # a * c2 = b + c1
               # b = a * c2 - c1
               {:const, c} = sub(mul(value, c2), c1)
               [{[{1, b}], c}]
             _ ->
-              IO.inspect {a, expr}, label: :nope
               # a = (b + c1) / c2
               # c2 * a = b + c1
               # c2 * a - b = c1
@@ -153,14 +150,12 @@ defmodule Day07 do
         {:div, {:+, b, d}, {:const, c}} when is_binary(b) and is_binary(d) ->
           case Enum.find(input, &match?({^a, {:const, _}}, &1)) do
             {^a, value} ->
-              IO.inspect {value, expr}, label: :yes
               # a = (b + d) / c
               # c * a = b + d
               # b + d = c * a
               {:const, c}  = mul({:const, c}, value)
               [{[{1, b}, {1, d}], c}]
             nil ->
-              IO.inspect {a, expr}, label: :nope
               # a = (b + d) / c
               # c * a = b + d
               # c * a - b - d = {0, 0}
