@@ -67,8 +67,61 @@ defmodule Day07 do
     sub_tree = get_sub_tree(input, root)
     IO.inspect(root, label: :root)
 
-    Enum.each(sub_tree, fn {v, e} ->
-      :io.format("~s = ~s\n", [v, print_expr(e)])
+#    Enum.each(sub_tree, fn {v, e} ->
+#      :io.format("~s = ~s\n", [v, print_expr(e)])
+#    end)
+
+    make_equations(sub_tree)
+    |> Enum.each(fn eq ->
+      :io.format("~p\n", [eq])
+    end)
+  end
+
+  defp make_equations(es) do
+    Enum.flat_map(es, fn {a, expr} ->
+      case expr do
+        {:const, c} ->
+          [{[{1, a}], c}]
+
+        {:+, {:const, c}, b} ->
+          # a = c + b
+          # a - b = c
+          [{[{1, a}, {1, b}], c}]
+
+        {:+, {:*, {:const, c}, b}, d} when is_binary(b) and is_binary(d) ->
+          # a = b * c + d
+          # a - d = b * c
+          # a - d - b * c = {0, 0}
+          [{[{1, a}, {-1, d}, {-c, b}], {0, 0}}]
+
+        {:-, {:const, c}, b} when is_binary(b) ->
+          # a = c - b
+          # a + b = c
+          [{[{1, a}, {1, b}], c}]
+
+        {:-, {:*, {:const, c1}, b}, {:const, c2}} when is_binary(b) ->
+          # a = c1 * b - c2
+          # a - c1 * b = -c2
+          [{[{1, a}, {-c1, b}], neg(c2)}]
+
+        {:-, {:*, {:const, c}, b}, d} when is_binary(b) and is_binary(d) ->
+          # a = b * c - d
+          # a + d = b * c
+          # a + d - b * c = {0, 0}
+          [{[{1, a}, {1, d}, {-c, b}], {0, 0}}]
+
+        {:div, {:+, b, c}, {:const, d}} when is_binary(b) and is_binary(c) ->
+          # a = (b + c) / d
+          # d * a = b + c
+          # d * a - b = c
+          [{[{d, a}, {-1, b}], c}]
+
+        {:div, {:+, {:const, c1}, b}, {:const, c2}} when is_binary(b) ->
+          # a = (b + c1) / c2
+          # c2 * a = b + c1
+          # c2 * a - b = c1
+          [{[{c2, a}, {-1, b}], c1}]
+      end
     end)
   end
 
@@ -106,7 +159,11 @@ defmodule Day07 do
   defp simp_expr(expr, forest, constants) do
     case expr do
       {:+, b, c} ->
-        {:+, simp_expr(b, forest, constants), simp_expr(c, forest, constants)}
+        [b, c] =
+          [simp_expr(b, forest, constants), simp_expr(c, forest, constants)]
+          |> Enum.sort()
+
+        {:+, b, c}
 
       {:div, b, c} ->
         {:div, simp_expr(b, forest, constants), simp_expr(c, forest, constants)}
@@ -282,10 +339,10 @@ defmodule Day07 do
         Enum.flat_map(pairs(list), fn
           pair ->
             case pair do
-              {{_, {:+, var1, const1}}, {_, {:+, var2, const2}}} ->
+              {{_, {:+, var1, {:const, _} = const1}}, {_, {:+, var2, {:const, _} = const2}}} ->
                 [{var1, {:+, var2, sub(const2, const1)}}, {var2, {:+, var1, sub(const1, const2)}}]
 
-              {{_, {:const, _} = const1}, {_, {:+, var2, const2}}} ->
+              {{_, {:const, _} = const1}, {_, {:+, var2, {:const, _} = const2}}} ->
                 [{var2, sub(const1, const2)}]
 
               {{_, {:+, var1, const1}}, {_, {:const, _} = const2}} ->
@@ -354,7 +411,6 @@ defmodule Day07 do
     add2 =
       Enum.flat_map(input, fn {a, expr} ->
         case expr do
-
           {:div, {:+, b, c}, {:const, 2}} ->
             const_a = get_const(groups, a) || a
             const_b = get_const(groups, b) || b
