@@ -274,7 +274,7 @@ defmodule Day07 do
     |> Enum.reduce_while(state, fn {var, eq_ids}, state ->
       case eq_ids do
         [eq_id] ->
-          state = peel_leave(var, eq_id, state)
+          state = peel_leaf(var, eq_id, state)
           {:cont, state}
 
         [_, _ | _] ->
@@ -283,7 +283,7 @@ defmodule Day07 do
     end)
   end
 
-  defp peel_leave(var, eq_id, {eqs, vars, solutions}) when is_integer(eq_id) do
+  defp peel_leaf(var, eq_id, {eqs, vars, solutions}) when is_integer(eq_id) do
     {terms, value} = Map.get(eqs, eq_id)
     {n, ^var} = List.keyfind(terms, var, 1)
     term_vars = Enum.map(terms, &elem(&1, 1))
