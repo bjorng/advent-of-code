@@ -62,10 +62,10 @@ defmodule Day07 do
       |> parse()
       |> Enum.sort()
 
-    #{root, input} = fixpoint(&simp/1, {"X", input})
+    # {root, input} = fixpoint(&simp/1, {"X", input})
     root = "X"
 
-    IO.inspect input
+    IO.inspect(input)
 
     equations =
       make_equations(input)
@@ -74,24 +74,23 @@ defmodule Day07 do
       |> tap(&print_equations/1)
 
     solutions = solve(equations)
+
+    IO.inspect(solutions, label: :solutions)
+    :io.nl()
+
     get_solution(solutions, "X")
   end
 
   defp solve(equations) do
-    equations = Enum.with_index(equations)
-    |> Enum.map(fn {eq, index} ->
-      {index, eq}
-    end)
-    |> Map.new
-    |> IO.inspect
-
-    vars =
-      equations
-      |> Enum.flat_map(fn {index, {terms, _}} ->
-        for {_, var} <- terms, do: {var, index}
+    equations =
+      Enum.with_index(equations)
+      |> Enum.map(fn {eq, index} ->
+        {index, eq}
       end)
-      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
       |> Map.new()
+      |> IO.inspect()
+
+    vars = init_vars(equations)
 
     solutions = %{}
     state = {equations, vars, solutions}
@@ -99,17 +98,14 @@ defmodule Day07 do
     {eqs, vars, solutions} =
       fixpoint(
         fn {eqs, vars, solutions} ->
-          IO.inspect eqs, label: :eqs
-          IO.inspect vars, label: :vars
-          IO.inspect solutions, label: :solutions
-          :io.nl
+          IO.inspect(eqs, label: :eqs)
+          IO.inspect(vars, label: :vars)
+          IO.inspect(solutions, label: :solutions)
+          :io.nl()
           solve(eqs, vars, solutions)
         end,
         state
       )
-
-    IO.inspect solutions, label: :solutions
-    :io.nl
 
     fixpoint(&back_subst/1, solutions)
   end
@@ -130,13 +126,22 @@ defmodule Day07 do
         {eqs, vars, solutions}
 
       {var, eq_id} ->
-        IO.inspect {var, eq_id}, label: :pivot
+        IO.inspect({var, eq_id}, label: :pivot)
         eq = Map.get(eqs, eq_id)
         {subst, eqs} = subst_pivot(eqs, var, eq)
-        vars = Map.delete(vars, var)
+        vars = init_vars(eqs)
         solutions = Map.put(solutions, var, subst)
         {eqs, vars, solutions}
     end
+  end
+
+  defp init_vars(equations) do
+    equations
+    |> Enum.flat_map(fn {index, {terms, _}} ->
+      for {_, var} <- terms, do: {var, index}
+    end)
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Map.new()
   end
 
   defp back_subst(solutions) do
@@ -149,9 +154,9 @@ defmodule Day07 do
 
             new_value ->
               {[], sub(value, new_value)}
-
           end
         end)
+
       Map.put(solutions, var, {term, terms, value})
     end)
   end
@@ -181,10 +186,11 @@ defmodule Day07 do
         end)
       end)
       |> then(fn {var, eq_ids} ->
-        {var, Enum.min_by(eq_ids, fn eq_id ->
-            {terms, _} = Map.get(equations, eq_id)
-            length(terms)
-          end)}
+        {var,
+         Enum.min_by(eq_ids, fn eq_id ->
+           {terms, _} = Map.get(equations, eq_id)
+           length(terms)
+         end)}
       end)
     end
   end
@@ -208,7 +214,11 @@ defmodule Day07 do
 
   defp subst_pivot(eqs, var, {terms, value}) do
     term = List.keyfind(terms, var, 1)
-    terms = List.keydelete(terms, var, 1)
+
+    terms =
+      List.keydelete(terms, var, 1)
+      |> Enum.map(fn {n, term} -> {-n, term} end)
+
     eqs = subst(eqs, term, terms, value)
     {{term, terms, value}, eqs}
   end
@@ -225,6 +235,7 @@ defmodule Day07 do
               Map.delete(eqs, eq_id)
 
             terms ->
+              IO.inspect subst_terms, label: :subst_terms
               terms = subst_terms ++ terms
               terms = for {n, var} <- terms, do: {n * subst_n, var}
 
@@ -232,13 +243,25 @@ defmodule Day07 do
                 Enum.sort(terms)
                 |> Enum.chunk_by(&elem(&1, 1))
                 |> Enum.flat_map(fn [{_, var} | _] = chunk ->
-                  [{Enum.sum_by(chunk, &elem(&1, 0)), var}]
+                  case Enum.sum_by(chunk, &elem(&1, 0)) do
+                    0 ->
+                      []
+
+                    n ->
+                      [{n, var}]
+                  end
                 end)
 
-              value = mul(value, subst_n)
-              value = sub(value, subst_value)
+              case terms do
+                [] ->
+                  Map.delete(eqs, eq_id)
 
-              Map.put(eqs, eq_id, {terms, value})
+                _ ->
+                  value = mul(value, subst_n)
+                  value = sub(value, subst_value)
+
+                  Map.put(eqs, eq_id, {terms, value})
+              end
           end
       end
     end)
@@ -270,16 +293,18 @@ defmodule Day07 do
     solutions = Map.put(solutions, var, {{n, var}, terms, value})
     eqs = Map.delete(eqs, eq_id)
 
-    vars = Enum.reduce(term_vars, vars, fn var, vars ->
-      %{^var => eq_ids} = vars
-      case eq_ids -- [eq_id] do
-        [] ->
-          Map.delete(vars, var)
+    vars =
+      Enum.reduce(term_vars, vars, fn var, vars ->
+        %{^var => eq_ids} = vars
 
-        eq_ids ->
-          Map.put(vars, var, eq_ids)
-      end
-    end)
+        case eq_ids -- [eq_id] do
+          [] ->
+            Map.delete(vars, var)
+
+          eq_ids ->
+            Map.put(vars, var, eq_ids)
+        end
+      end)
 
     {eqs, vars, solutions}
   end
