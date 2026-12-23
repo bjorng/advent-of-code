@@ -119,7 +119,13 @@ defmodule Day07 do
     terms = Enum.map(terms, fn {n, v} -> {-n, v} end)
     solutions = Map.put(solutions, var, {{n, var}, terms, value})
     eqs = MapSet.delete(eqs, eq)
-    vars = Map.update!(vars, var, &(List.keydelete(&1, var, 0)))
+    %{^var => vars_eqs} = vars
+    vars = case vars_eqs -- [eq] do
+             [] ->
+               Map.delete(vars, var)
+             eqs ->
+               Map.put(vars, var, vars_eqs)
+           end
     {eqs, vars, solutions}
   end
 
