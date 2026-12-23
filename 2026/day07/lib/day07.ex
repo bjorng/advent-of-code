@@ -91,17 +91,24 @@ defmodule Day07 do
 
     {eqs, vars, solutions} = solve(MapSet.new(equations), vars, %{})
     vars = Enum.sort_by(vars, &length(elem(&1, 1)))
-    IO.inspect(eqs)
-    :io.format("~p\n", [vars])
     IO.inspect(solutions)
   end
 
   defp solve(eqs, vars, solutions) do
-    {eqs, vars, solutions} = peel_leaves(eqs, vars, solutions)
-    {eqs, vars, solutions} = peel_unit(eqs, vars, solutions)
+    state = peel_leaves(eqs, vars, solutions)
+
+    {eqs, vars, solutions} =
+      fixpoint(
+        fn {eqs, vars, solutions} ->
+          peel_unit(eqs, vars, solutions)
+        end,
+        state
+      )
 
     choose_pivot(vars)
     |> IO.inspect(label: :pivot)
+
+    {eqs, vars, solutions}
   end
 
   defp choose_pivot(vars) do
@@ -116,12 +123,12 @@ defmodule Day07 do
   defp peel_unit(eqs, vars, solutions) do
     state = {eqs, vars, solutions}
 
-    Enum.reduce(eqs, state, fn eq, {eqs, vars, solutions} ->
+    Enum.reduce(eqs, state, fn eq, {eqs, vars, solutions} = state ->
       case eq do
         {[{_, var} = term], value} ->
-          IO.inspect eq, label: :yes
+          IO.inspect(eq, label: :yes)
           solutions = Map.put(solutions, var, {term, [], value})
-          eqs = subst(eqs, term, value)
+          eqs = subst(eqs, term, [], value)
           vars = Map.delete(vars, var)
           {eqs, vars, solutions}
 
@@ -131,17 +138,29 @@ defmodule Day07 do
     end)
   end
 
-  defp subst(eqs, {n, var}, subst_value) do
-    Enum.reduce(eqs, eqs, fn {terms, value}, eqs ->
+  defp subst(eqs, {subst_n, var}, subst_terms, subst_value) do
+    Enum.reduce(eqs, eqs, fn {terms, value} = eq, eqs ->
       case List.keyfind(terms, var, 1) do
         nil ->
           eqs
-        found ->
-          IO.inspect found, label: :found
-          IO.inspect {{n, var}, subst_value}
-          IO.inspect terms
-          :io.nl
-          eqs
+
+        {n, ^var} ->
+          case List.keydelete(terms, var, 1) do
+            [] ->
+              MapSet.delete(eqs, eq)
+
+            terms ->
+              terms = subst_terms ++ terms
+              terms = for {n, var} <- terms, do: {n * subst_n, var}
+              value = mul(value, subst_n)
+              value = sub(value, subst_value)
+              eqs = MapSet.delete(eqs, eq)
+              IO.inspect(eq)
+              IO.inspect({terms, value})
+              :io.nl()
+
+              MapSet.put(eqs, {terms, value})
+          end
       end
     end)
   end
