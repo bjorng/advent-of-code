@@ -121,11 +121,33 @@ defmodule Day07 do
     {eqs, vars, solutions} =
       fixpoint(
         fn {eqs, vars, solutions} ->
+          IO.inspect :peel_unit
           {eqs, vars, solutions} = peel_unit(eqs, vars, solutions)
-          peel_leaves(eqs, vars, solutions)
+          IO.inspect eqs, label: :eqs
+          IO.inspect vars, label: :vars
+          IO.inspect solutions, label: :solutions
+          :io.nl
+
+          IO.inspect :before_peel_leaves
+          IO.inspect eqs, label: :eqs
+          IO.inspect vars, label: :vars
+          IO.inspect solutions, label: :solutions
+          :io.nl
+          state = {eqs, vars, solutions} = peel_leaves(eqs, vars, solutions)
+          IO.inspect :after_peel_leaves
+          IO.inspect eqs, label: :eqs
+          IO.inspect vars, label: :vars
+          IO.inspect solutions, label: :solutions
+          :io.nl
+          state
         end,
         {eqs, vars, solutions}
       )
+
+    IO.inspect eqs, label: :eqs
+    IO.inspect vars, label: :vars
+    IO.inspect solutions, label: :solutions
+    :io.nl
 
     case choose_pivot(vars, eqs) do
       nil ->
@@ -197,6 +219,7 @@ defmodule Day07 do
     Enum.reduce(eqs, state, fn {eq_id, eq}, {eqs, vars, solutions} = state ->
       case eq do
         {[{_, var} = term], value} ->
+          IO.inspect {var, term, value}, label: :peeled
           {subst, eqs} = subst_pivot(eqs, var, eq)
           solutions = Map.put(solutions, var, subst)
           vars = Map.delete(vars, var)
@@ -251,10 +274,10 @@ defmodule Day07 do
 
     vars
     |> Enum.sort_by(&length(elem(&1, 1)))
-    |> Enum.reduce_while(state, fn {var, eqs}, state ->
-      case eqs do
-        [eq] ->
-          state = peel_leave(var, eq, state)
+    |> Enum.reduce_while(state, fn {var, eq_ids}, state ->
+      case eq_ids do
+        [eq_id] ->
+          state = peel_leave(var, eq_id, state)
           {:cont, state}
 
         [_, _ | _] ->
@@ -266,21 +289,24 @@ defmodule Day07 do
   defp peel_leave(var, eq_id, {eqs, vars, solutions}) when is_integer(eq_id) do
     {terms, value} = Map.get(eqs, eq_id)
     {n, ^var} = List.keyfind(terms, var, 1)
+    term_vars = Enum.map(terms, &elem(&1, 1))
     terms = List.keydelete(terms, var, 1)
     terms = Enum.map(terms, fn {n, v} -> {-n, v} end)
     solutions = Map.put(solutions, var, {{n, var}, terms, value})
     eqs = Map.delete(eqs, eq_id)
-    %{^var => vars_eqs} = vars
 
-    vars =
-      case vars_eqs -- [eq_id] do
+    vars = Enum.reduce(term_vars, vars, fn var, vars ->
+      %{^var => eq_ids} = vars
+      case eq_ids -- [eq_id] do
         [] ->
           Map.delete(vars, var)
 
-        vars_eqs ->
-          Map.put(vars, var, vars_eqs)
+        eq_ids ->
+          Map.put(vars, var, eq_ids)
       end
+    end)
 
+    IO.inspect {var, vars}, label: :peel_leave
     {eqs, vars, solutions}
   end
 
