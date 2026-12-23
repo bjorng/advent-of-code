@@ -76,7 +76,8 @@ defmodule Day07 do
       |> relevant_equations(root)
       |> tap(&print_equations/1)
 
-    solve(equations)
+    solutions = solve(equations)
+    get_solution(solutions, "X")
   end
 
   defp solve(equations) do
@@ -100,7 +101,6 @@ defmodule Day07 do
         state
       )
 
-    IO.inspect eqs, label: :eqs
     fixpoint(&back_subst/1, solutions)
   end
 
@@ -109,7 +109,7 @@ defmodule Day07 do
     {eqs, vars, solutions} =
       fixpoint(
         fn {eqs, vars, solutions} ->
-          state = peel_unit(eqs, vars, solutions)
+          {eqs, vars, solutions} = peel_unit(eqs, vars, solutions)
           peel_leaves(eqs, vars, solutions)
         end,
         state
@@ -120,11 +120,7 @@ defmodule Day07 do
         {eqs, vars, solutions}
 
       {var, eq} ->
-        IO.inspect {var, eq}, label: :pivot
         {subst, eqs} = subst_pivot(eqs, var, eq)
-        IO.inspect subst, label: :subst
-        IO.inspect eqs, label: :eqs
-        :io.nl
         vars = Map.delete(vars, var)
         solutions = Map.put(solutions, var, subst)
         {eqs, vars, solutions}
@@ -146,6 +142,16 @@ defmodule Day07 do
         end)
       Map.put(solutions, var, {term, terms, value})
     end)
+  end
+
+  defp get_solution(solutions, var) do
+    case solutions do
+      %{^var => {{n, ^var}, [], {x, y}}} ->
+        {div(x, n), div(y, n)}
+
+      %{} ->
+        nil
+    end
   end
 
   defp choose_pivot(vars) do
