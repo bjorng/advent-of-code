@@ -114,6 +114,11 @@ defmodule Day07 do
         state
       )
 
+    IO.inspect eqs, label: :eqs
+    IO.inspect vars, label: :vars
+    IO.inspect solutions, label: :solutions
+    :io.nl
+
     fixpoint(&back_subst/1, solutions)
   end
 
@@ -121,33 +126,12 @@ defmodule Day07 do
     {eqs, vars, solutions} =
       fixpoint(
         fn {eqs, vars, solutions} ->
-          IO.inspect :peel_unit
           {eqs, vars, solutions} = peel_unit(eqs, vars, solutions)
-          IO.inspect eqs, label: :eqs
-          IO.inspect vars, label: :vars
-          IO.inspect solutions, label: :solutions
-          :io.nl
 
-          IO.inspect :before_peel_leaves
-          IO.inspect eqs, label: :eqs
-          IO.inspect vars, label: :vars
-          IO.inspect solutions, label: :solutions
-          :io.nl
-          state = {eqs, vars, solutions} = peel_leaves(eqs, vars, solutions)
-          IO.inspect :after_peel_leaves
-          IO.inspect eqs, label: :eqs
-          IO.inspect vars, label: :vars
-          IO.inspect solutions, label: :solutions
-          :io.nl
-          state
+          {eqs, vars, solutions} = peel_leaves(eqs, vars, solutions)
         end,
         {eqs, vars, solutions}
       )
-
-    IO.inspect eqs, label: :eqs
-    IO.inspect vars, label: :vars
-    IO.inspect solutions, label: :solutions
-    :io.nl
 
     case choose_pivot(vars, eqs) do
       nil ->
@@ -219,7 +203,6 @@ defmodule Day07 do
     Enum.reduce(eqs, state, fn {eq_id, eq}, {eqs, vars, solutions} = state ->
       case eq do
         {[{_, var} = term], value} ->
-          IO.inspect {var, term, value}, label: :peeled
           {subst, eqs} = subst_pivot(eqs, var, eq)
           solutions = Map.put(solutions, var, subst)
           vars = Map.delete(vars, var)
@@ -306,7 +289,6 @@ defmodule Day07 do
       end
     end)
 
-    IO.inspect {var, vars}, label: :peel_leave
     {eqs, vars, solutions}
   end
 
