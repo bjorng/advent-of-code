@@ -85,7 +85,6 @@ defmodule Day07Test do
     |> String.split("\n", trim: true)
   end
 
-
   defp input() do
     File.read!("input.txt")
     |> String.split("\n", trim: true)

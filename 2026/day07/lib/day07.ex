@@ -81,22 +81,25 @@ defmodule Day07 do
   end
 
   defp solve(equations) do
-    vars = equations
-    |> Enum.flat_map(fn {terms, _} = eq ->
-      for {_, var} <- terms, do: {var, eq}
-    end)
-    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
-    |> Map.new
+    vars =
+      equations
+      |> Enum.flat_map(fn {terms, _} = eq ->
+        for {_, var} <- terms, do: {var, eq}
+      end)
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+      |> Map.new()
 
     {eqs, vars, solutions} = solve(MapSet.new(equations), vars, %{})
     vars = Enum.sort_by(vars, &length(elem(&1, 1)))
-    IO.inspect eqs
+    IO.inspect(eqs)
     :io.format("~p\n", [vars])
-    IO.inspect solutions
+    IO.inspect(solutions)
   end
 
   defp solve(eqs, vars, solutions) do
     {eqs, vars, solutions} = peel_leaves(eqs, vars, solutions)
+    {eqs, vars, solutions} = peel_unit(eqs, vars, solutions)
+
     choose_pivot(vars)
     |> IO.inspect(label: :pivot)
   end
@@ -110,9 +113,42 @@ defmodule Day07 do
     end)
   end
 
+  defp peel_unit(eqs, vars, solutions) do
+    state = {eqs, vars, solutions}
+
+    Enum.reduce(eqs, state, fn eq, {eqs, vars, solutions} ->
+      case eq do
+        {[{_, var} = term], value} ->
+          IO.inspect eq, label: :yes
+          solutions = Map.put(solutions, var, {term, [], value})
+          eqs = subst(eqs, term, value)
+          vars = Map.delete(vars, var)
+          {eqs, vars, solutions}
+
+        _ ->
+          state
+      end
+    end)
+  end
+
+  defp subst(eqs, {n, var}, subst_value) do
+    Enum.reduce(eqs, eqs, fn {terms, value}, eqs ->
+      case List.keyfind(terms, var, 1) do
+        nil ->
+          eqs
+        found ->
+          IO.inspect found, label: :found
+          IO.inspect {{n, var}, subst_value}
+          IO.inspect terms
+          :io.nl
+          eqs
+      end
+    end)
+  end
 
   defp peel_leaves(eqs, vars, solutions) do
     state = {eqs, vars, solutions}
+
     vars
     |> Enum.sort_by(&length(elem(&1, 1)))
     |> Enum.reduce_while(state, fn {var, eqs}, state ->
@@ -120,6 +156,7 @@ defmodule Day07 do
         [eq] ->
           state = peel_leave(var, eq, state)
           {:cont, state}
+
         [_, _ | _] ->
           {:halt, state}
       end
@@ -133,17 +170,17 @@ defmodule Day07 do
     solutions = Map.put(solutions, var, {{n, var}, terms, value})
     eqs = MapSet.delete(eqs, eq)
     %{^var => vars_eqs} = vars
-    vars = case vars_eqs -- [eq] do
-             [] ->
-               Map.delete(vars, var)
-             eqs ->
-               Map.put(vars, var, vars_eqs)
-           end
-    {eqs, vars, solutions}
-  end
 
-  defp eq_subst(equations, var, subst) do
-    equations
+    vars =
+      case vars_eqs -- [eq] do
+        [] ->
+          Map.delete(vars, var)
+
+        eqs ->
+          Map.put(vars, var, vars_eqs)
+      end
+
+    {eqs, vars, solutions}
   end
 
   defp choose_var(equations) do
@@ -271,10 +308,12 @@ defmodule Day07 do
     end)
     |> Enum.map(fn {terms, value} ->
       terms = Enum.sort_by(terms, &elem(&1, 1))
+
       case terms do
         [{n, _} | _] when n < 0 ->
           terms = for {n, var} <- terms, do: {-n, var}
           {terms, neg(value)}
+
         _ ->
           {terms, value}
       end
