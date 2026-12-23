@@ -62,13 +62,7 @@ defmodule Day07 do
       |> parse()
       |> Enum.sort()
 
-#    {root, input} = fixpoint(&simp/1, {"X", input})
-    #    sub_tree = get_sub_tree(input, root)
-    #    IO.inspect(root, label: :root)
-
-    #    Enum.each(sub_tree, fn {v, e} ->
-    #      :io.format("~s = ~s\n", [v, print_expr(e)])
-    #    end)
+    #{root, input} = fixpoint(&simp/1, {"X", input})
     root = "X"
 
     IO.inspect input
@@ -80,7 +74,6 @@ defmodule Day07 do
       |> tap(&print_equations/1)
 
     solutions = solve(equations)
-    IO.inspect solutions
     get_solution(solutions, "X")
   end
 
@@ -90,6 +83,7 @@ defmodule Day07 do
       {index, eq}
     end)
     |> Map.new
+    |> IO.inspect
 
     vars =
       equations
@@ -114,8 +108,6 @@ defmodule Day07 do
         state
       )
 
-    IO.inspect eqs, label: :eqs
-    IO.inspect vars, label: :vars
     IO.inspect solutions, label: :solutions
     :io.nl
 
@@ -137,7 +129,9 @@ defmodule Day07 do
       nil ->
         {eqs, vars, solutions}
 
-      {var, eq} ->
+      {var, eq_id} ->
+        IO.inspect {var, eq_id}, label: :pivot
+        eq = Map.get(eqs, eq_id)
         {subst, eqs} = subst_pivot(eqs, var, eq)
         vars = Map.delete(vars, var)
         solutions = Map.put(solutions, var, subst)
@@ -178,8 +172,6 @@ defmodule Day07 do
     else
       Enum.min_by(vars, fn {var, eq_ids} ->
         Enum.min_by(eq_ids, fn eq_id ->
-          IO.inspect equations
-          IO.inspect eq_id
           {terms, _} = Map.get(equations, eq_id)
           length(terms)
         end)
@@ -375,7 +367,7 @@ defmodule Day07 do
           {^a, {:const, value}} ->
             case vs do
               [] ->
-                []
+                [eq]
 
               _ ->
                 [{vs, sub(d, mul(n, value))}]
