@@ -76,14 +76,51 @@ defmodule Day07 do
       |> relevant_equations(root)
       |> tap(&print_equations/1)
 
-    #    solve(equations, %{})
+    solve(equations)
     nil
   end
 
-  defp solve(equations, solutions) do
-    subst = choose_var(equations)
+  defp solve(equations) do
+    vars = equations
+    |> Enum.flat_map(fn {terms, _} = eq ->
+      for {_, var} <- terms, do: {var, eq}
+    end)
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Map.new
 
-    ##    eq_subst(equations, var)
+    {eqs, vars, solutions} = solve(MapSet.new(equations), vars, %{})
+    IO.inspect eqs
+    IO.inspect vars
+    IO.inspect solutions
+  end
+
+  defp solve(eqs, vars, solutions) do
+    {eqs, vars, solutions} = peel_leaves(eqs, vars, solutions)
+  end
+
+  defp peel_leaves(eqs, vars, solutions) do
+    state = {eqs, vars, solutions}
+    vars
+    |> Enum.sort_by(&length(elem(&1, 1)))
+    |> Enum.reduce_while(state, fn {var, eqs}, state ->
+      case eqs do
+        [eq] ->
+          state = peel_leave(var, eq, state)
+          {:cont, state}
+        [_, _ | _] ->
+          {:halt, state}
+      end
+    end)
+  end
+
+  defp peel_leave(var, {terms, value} = eq, {eqs, vars, solutions}) do
+    {n, ^var} = List.keyfind(terms, var, 1)
+    terms = List.keydelete(terms, var, 1)
+    terms = Enum.map(terms, fn {n, v} -> {-n, v} end)
+    solutions = Map.put(solutions, var, {{n, var}, terms, value})
+    eqs = MapSet.delete(eqs, eq)
+    vars = Map.update!(vars, var, &(List.keydelete(&1, var, 0)))
+    {eqs, vars, solutions}
   end
 
   defp eq_subst(equations, var, subst) do
