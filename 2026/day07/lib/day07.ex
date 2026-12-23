@@ -100,8 +100,35 @@ defmodule Day07 do
         state
       )
 
-    #    vars = Enum.sort_by(vars, &length(elem(&1, 1)))
+    IO.inspect eqs, label: :eqs
     fixpoint(&back_subst/1, solutions)
+  end
+
+  defp solve(eqs, vars, solutions) do
+    state = {eqs, vars, solutions}
+    {eqs, vars, solutions} =
+      fixpoint(
+        fn {eqs, vars, solutions} ->
+          state = peel_unit(eqs, vars, solutions)
+          peel_leaves(eqs, vars, solutions)
+        end,
+        state
+      )
+
+    case choose_pivot(vars) do
+      nil ->
+        {eqs, vars, solutions}
+
+      {var, eq} ->
+        IO.inspect {var, eq}, label: :pivot
+        {subst, eqs} = subst_pivot(eqs, var, eq)
+        IO.inspect subst, label: :subst
+        IO.inspect eqs, label: :eqs
+        :io.nl
+        vars = Map.delete(vars, var)
+        solutions = Map.put(solutions, var, subst)
+        {eqs, vars, solutions}
+    end
   end
 
   defp back_subst(solutions) do
@@ -119,29 +146,6 @@ defmodule Day07 do
         end)
       Map.put(solutions, var, {term, terms, value})
     end)
-  end
-
-  defp solve(eqs, vars, solutions) do
-    state = peel_leaves(eqs, vars, solutions)
-
-    {eqs, vars, solutions} =
-      fixpoint(
-        fn {eqs, vars, solutions} ->
-          peel_unit(eqs, vars, solutions)
-        end,
-        state
-      )
-
-    case choose_pivot(vars) do
-      nil ->
-        {eqs, vars, solutions}
-
-      {var, eq} ->
-        {subst, eq} = subst_pivot(eqs, var, eq)
-        vars = Map.delete(vars, var)
-        solutions = Map.put(solutions, var, subst)
-        {eqs, vars, solutions}
-    end
   end
 
   defp choose_pivot(vars) do
