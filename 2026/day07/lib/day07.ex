@@ -134,13 +134,13 @@ defmodule Day07 do
     Enum.reduce(solutions, solutions, fn {var, {term, terms, value}}, solutions ->
       {terms, value} =
         Enum.flat_map_reduce(terms, value, fn {n1, var}, value ->
-          case solutions do
-            %{^var => {{n2, ^var}, [], {x, y}}} ->
-              new_value = {div(x, n2), div(y, n2)}
+          case get_solution(solutions, var) do
+            nil ->
+              {[{n1, var}], value}
+
+            new_value ->
               {[], sub(value, new_value)}
 
-            %{} ->
-              {[{n1, var}], value}
           end
         end)
       Map.put(solutions, var, {term, terms, value})
