@@ -89,9 +89,14 @@ defmodule Day07 do
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
       |> Map.new()
 
-    {eqs, vars, solutions} = solve(MapSet.new(equations), vars, %{})
+      equations = MapSet.new(equations)
+      solutions = %{}
+      state = {equations, vars, solutions}
+    {eqs, vars, solutions} = fixpoint(fn {eqs, vars, solutions} ->
+        solve(eqs, vars, solutions)
+      end, state)
     vars = Enum.sort_by(vars, &length(elem(&1, 1)))
-    IO.inspect(solutions)
+    :io.format("~p\n", [solutions])
   end
 
   defp solve(eqs, vars, solutions) do
@@ -105,23 +110,32 @@ defmodule Day07 do
         state
       )
 
-    {var, eq} = choose_pivot(vars)
-    {subst, eq} = subst_pivot(eqs, var, eq)
-    vars = Map.delete(vars, var)
-    solutions = Map.put(solutions, var, subst)
-    {eqs, vars, solutions}
+    case choose_pivot(vars) do
+      nil ->
+        {eqs, vars, solutions}
+
+      {var, eq} ->
+        {subst, eq} = subst_pivot(eqs, var, eq)
+        vars = Map.delete(vars, var)
+        solutions = Map.put(solutions, var, subst)
+        {eqs, vars, solutions}
+    end
   end
 
   defp choose_pivot(vars) do
-    Enum.min_by(vars, fn {var, eqs} ->
-      Enum.min_by(eqs, fn {terms, _} -> length(terms) end)
-      |> then(fn {terms, _} ->
-        (length(terms) - 1) * (length(eqs) - 1)
+    if map_size(vars) == 0 do
+      nil
+    else
+      Enum.min_by(vars, fn {var, eqs} ->
+        Enum.min_by(eqs, fn {terms, _} -> length(terms) end)
+        |> then(fn {terms, _} ->
+          (length(terms) - 1) * (length(eqs) - 1)
+        end)
       end)
-    end)
-    |> then(fn {var, eqs} ->
-      {var, Enum.min_by(eqs, fn {terms, _} -> length(terms) end)}
-    end)
+      |> then(fn {var, eqs} ->
+        {var, Enum.min_by(eqs, fn {terms, _} -> length(terms) end)}
+      end)
+    end
   end
 
   defp peel_unit(eqs, vars, solutions) do
@@ -163,13 +177,14 @@ defmodule Day07 do
               terms = subst_terms ++ terms
               terms = for {n, var} <- terms, do: {n * subst_n, var}
               terms = Enum.sort(terms)
-              IO.inspect(terms)
+              |> Enum.chunk_by(&elem(&1, 1))
+              |> Enum.flat_map(fn [{_, var} | _] = chunk ->
+                [{Enum.sum_by(chunk, &elem(&1, 0)), var}]
+              end)
+
               value = mul(value, subst_n)
               value = sub(value, subst_value)
               eqs = MapSet.delete(eqs, eq)
-              IO.inspect(eq)
-              IO.inspect({terms, value})
-              :io.nl()
 
               MapSet.put(eqs, {terms, value})
           end
