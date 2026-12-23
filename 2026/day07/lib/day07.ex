@@ -213,31 +213,15 @@ defmodule Day07 do
         end
       end)
     end)
-    |> Enum.map(fn {vars, value} ->
-      {Enum.sort_by(vars, &elem(&1, 1)), value}
-    end)
-    |> Enum.uniq()
-    |> then(fn equations ->
-      equations
-      |> Enum.group_by(fn {vars, value} ->
-        for {_, var} <- vars, do: var
-      end)
-      |> Enum.flat_map(fn
-        {_, [eq]} ->
-          [eq]
-
-        {_, [{terms, value}, eq] = keep} ->
+    |> Enum.map(fn {terms, value} ->
+      terms = Enum.sort_by(terms, &elem(&1, 1))
+      case terms do
+        [{n, _} | _] when n < 0 ->
           terms = for {n, var} <- terms, do: {-n, var}
-
-          if eq == {terms, neg(value)} do
-            [eq]
-          else
-            keep
-          end
-      end)
-    end)
-    |> Enum.map(fn {list, const} ->
-      {Enum.sort_by(list, &elem(&1, 1)), const}
+          {terms, neg(value)}
+        _ ->
+          {terms, value}
+      end
     end)
     |> Enum.sort()
     |> Enum.dedup()
