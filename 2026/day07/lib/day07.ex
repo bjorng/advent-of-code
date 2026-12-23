@@ -62,13 +62,16 @@ defmodule Day07 do
       |> parse()
       |> Enum.sort()
 
-    {root, input} = fixpoint(&simp/1, {"X", input})
+#    {root, input} = fixpoint(&simp/1, {"X", input})
     #    sub_tree = get_sub_tree(input, root)
     #    IO.inspect(root, label: :root)
 
     #    Enum.each(sub_tree, fn {v, e} ->
     #      :io.format("~s = ~s\n", [v, print_expr(e)])
     #    end)
+    root = "X"
+
+    IO.inspect input
 
     equations =
       make_equations(input)
@@ -175,9 +178,9 @@ defmodule Day07 do
 
     Enum.reduce(eqs, state, fn eq, {eqs, vars, solutions} = state ->
       case eq do
-        {[{_, var} = term], value} ->
-          solutions = Map.put(solutions, var, {term, [], value})
-          eqs = subst(eqs, term, [], value)
+        {[{_, var} = term], value} = eq ->
+          {subst, eqs} = subst_pivot(eqs, var, eq)
+          solutions = Map.put(solutions, var, subst)
           vars = Map.delete(vars, var)
           {eqs, vars, solutions}
 
@@ -798,7 +801,7 @@ defmodule Day07 do
         {var, {:div, {:+, a, b}, {:const, 2}}}
 
       [coords, "from", a] ->
-        {var, {:+, a, parse_coordinates(coords)}}
+        {var, {:+, parse_coordinates(coords), a}}
     end
   end
 
