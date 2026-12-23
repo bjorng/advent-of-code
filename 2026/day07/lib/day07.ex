@@ -77,7 +77,6 @@ defmodule Day07 do
       |> tap(&print_equations/1)
 
     solve(equations)
-    nil
   end
 
   defp solve(equations) do
@@ -89,14 +88,40 @@ defmodule Day07 do
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
       |> Map.new()
 
-      equations = MapSet.new(equations)
-      solutions = %{}
-      state = {equations, vars, solutions}
-    {eqs, vars, solutions} = fixpoint(fn {eqs, vars, solutions} ->
-        solve(eqs, vars, solutions)
-      end, state)
-    vars = Enum.sort_by(vars, &length(elem(&1, 1)))
-    :io.format("~p\n", [solutions])
+    equations = MapSet.new(equations)
+    solutions = %{}
+    state = {equations, vars, solutions}
+
+    {eqs, vars, solutions} =
+      fixpoint(
+        fn {eqs, vars, solutions} ->
+          solve(eqs, vars, solutions)
+        end,
+        state
+      )
+
+    #    vars = Enum.sort_by(vars, &length(elem(&1, 1)))
+    IO.inspect solutions
+    fixpoint(&back_subst/1, solutions)
+  end
+
+  defp back_subst(solutions) do
+    Enum.reduce(solutions, solutions, fn {var, {term, terms, value1}}, solutions ->
+      terms =
+        Enum.map(terms, fn {n1, var} ->
+          case solutions do
+            %{^var => {{n2, ^var}, [], {x, y}}} ->
+              value = {div(x, n2), div(y, n2)}
+              {n1, value}
+
+            %{} ->
+              {n1, var}
+          end
+        end)
+        |> Enum.sort
+        |> IO.inspect(label: :blurf)
+      Map.put(solutions, var, {term, terms, value1})
+    end)
   end
 
   defp solve(eqs, vars, solutions) do
@@ -176,11 +201,13 @@ defmodule Day07 do
             terms ->
               terms = subst_terms ++ terms
               terms = for {n, var} <- terms, do: {n * subst_n, var}
-              terms = Enum.sort(terms)
-              |> Enum.chunk_by(&elem(&1, 1))
-              |> Enum.flat_map(fn [{_, var} | _] = chunk ->
-                [{Enum.sum_by(chunk, &elem(&1, 0)), var}]
-              end)
+
+              terms =
+                Enum.sort(terms)
+                |> Enum.chunk_by(&elem(&1, 1))
+                |> Enum.flat_map(fn [{_, var} | _] = chunk ->
+                  [{Enum.sum_by(chunk, &elem(&1, 0)), var}]
+                end)
 
               value = mul(value, subst_n)
               value = sub(value, subst_value)
