@@ -215,12 +215,11 @@ defmodule Day07 do
   defp subst_pivot(eqs, var, {terms, value}) do
     term = List.keyfind(terms, var, 1)
 
-    terms =
-      List.keydelete(terms, var, 1)
-      |> Enum.map(fn {n, term} -> {-n, term} end)
+    terms = List.keydelete(terms, var, 1)
+    neg_terms = Enum.map(terms, fn {n, term} -> {-n, term} end)
 
-    eqs = subst(eqs, term, terms, value)
-    {{term, terms, value}, eqs}
+    eqs = subst(eqs, term, neg_terms, value)
+    {{term, neg_terms, value}, eqs}
   end
 
   defp subst(eqs, {subst_n, var}, subst_terms, subst_value) do
@@ -257,8 +256,8 @@ defmodule Day07 do
                   Map.delete(eqs, eq_id)
 
                 _ ->
-                  value = mul(value, subst_n)
                   value = sub(value, subst_value)
+                  value = mul(value, subst_n)
 
                   Map.put(eqs, eq_id, {terms, value})
               end
