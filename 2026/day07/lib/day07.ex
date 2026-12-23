@@ -105,9 +105,10 @@ defmodule Day07 do
         state
       )
 
-    choose_pivot(vars)
-    |> IO.inspect(label: :pivot)
-
+    {var, eq} = choose_pivot(vars)
+    {subst, eq} = subst_pivot(eqs, var, eq)
+    vars = Map.delete(vars, var)
+    solutions = Map.put(solutions, var, subst)
     {eqs, vars, solutions}
   end
 
@@ -118,6 +119,9 @@ defmodule Day07 do
         (length(terms) - 1) * (length(eqs) - 1)
       end)
     end)
+    |> then(fn {var, eqs} ->
+      {var, Enum.min_by(eqs, fn {terms, _} -> length(terms) end)}
+    end)
   end
 
   defp peel_unit(eqs, vars, solutions) do
@@ -126,7 +130,6 @@ defmodule Day07 do
     Enum.reduce(eqs, state, fn eq, {eqs, vars, solutions} = state ->
       case eq do
         {[{_, var} = term], value} ->
-          IO.inspect(eq, label: :yes)
           solutions = Map.put(solutions, var, {term, [], value})
           eqs = subst(eqs, term, [], value)
           vars = Map.delete(vars, var)
@@ -136,6 +139,13 @@ defmodule Day07 do
           state
       end
     end)
+  end
+
+  defp subst_pivot(eqs, var, {terms, value}) do
+    term = List.keyfind(terms, var, 1)
+    terms = List.keydelete(terms, var, 1)
+    eqs = subst(eqs, term, terms, value)
+    {{term, terms, value}, eqs}
   end
 
   defp subst(eqs, {subst_n, var}, subst_terms, subst_value) do
@@ -152,6 +162,8 @@ defmodule Day07 do
             terms ->
               terms = subst_terms ++ terms
               terms = for {n, var} <- terms, do: {n * subst_n, var}
+              terms = Enum.sort(terms)
+              IO.inspect(terms)
               value = mul(value, subst_n)
               value = sub(value, subst_value)
               eqs = MapSet.delete(eqs, eq)
