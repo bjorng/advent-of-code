@@ -76,7 +76,7 @@ defmodule Day07 do
       |> relevant_equations(root)
       |> tap(&print_equations/1)
 
-#    solve(equations, %{})
+    #    solve(equations, %{})
     nil
   end
 
@@ -110,7 +110,7 @@ defmodule Day07 do
       end)
     end)
     |> Enum.sort()
-    |> IO.inspect
+    |> IO.inspect()
     |> then(fn [{_, {var, vars, value}} | _] ->
       {n, ^var} = List.keyfind(vars, var, 1)
       vars = List.keydelete(vars, var, 1)
@@ -203,6 +203,7 @@ defmodule Day07 do
             case vs do
               [] ->
                 []
+
               _ ->
                 [{vs, sub(d, mul(n, value))}]
             end
@@ -215,27 +216,24 @@ defmodule Day07 do
     |> Enum.map(fn {vars, value} ->
       {Enum.sort_by(vars, &elem(&1, 1)), value}
     end)
-    |> Enum.uniq
+    |> Enum.uniq()
     |> then(fn equations ->
       equations
-      |> Enum.sort_by(fn {list, _} ->
-        for {n,var} <- list, do: {var, n}
+      |> Enum.group_by(fn {vars, value} ->
+        for {_, var} <- vars, do: var
       end)
-      |> IO.inspect
+      |> Enum.flat_map(fn
+        {_, [eq]} ->
+          [eq]
 
-      Enum.reject(equations, fn {terms, value} = eq ->
-        terms = for {n, var} <- terms, do: {-n, var}
-        neg_eq = {terms, neg(value)}
-        case neg_eq in equations do
-          true ->
-            IO.inspect eq, label: :eq
-            IO.inspect neg_eq, label: :neg
-            :io.nl
-            true
-            false
-          false ->
-            false
-        end
+        {_, [{terms, value}, eq] = keep} ->
+          terms = for {n, var} <- terms, do: {-n, var}
+
+          if eq == {terms, neg(value)} do
+            [eq]
+          else
+            keep
+          end
       end)
     end)
     |> Enum.map(fn {list, const} ->
