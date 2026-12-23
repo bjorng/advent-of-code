@@ -76,7 +76,8 @@ defmodule Day07 do
       |> relevant_equations(root)
       |> tap(&print_equations/1)
 
-    solve(equations, %{})
+#    solve(equations, %{})
+    nil
   end
 
   defp solve(equations, solutions) do
@@ -196,21 +197,45 @@ defmodule Day07 do
           # c * a - b - d = {0, 0}
           [{[{c, a}, {-1, b}, {-1, d}], {0, 0}}]
       end
-      |> Enum.map(fn {[{n, a} | vs], d} = eq ->
+      |> Enum.flat_map(fn {[{n, a} | vs], d} = eq ->
         case Enum.find(input, &match?({^a, {:const, _}}, &1)) do
           {^a, {:const, value}} ->
-            {vs, sub(d, mul(n, value))}
+            case vs do
+              [] ->
+                []
+              _ ->
+                [{vs, sub(d, mul(n, value))}]
+            end
 
           nil ->
-            eq
+            [eq]
         end
       end)
     end)
+    |> Enum.map(fn {vars, value} ->
+      {Enum.sort_by(vars, &elem(&1, 1)), value}
+    end)
+    |> Enum.uniq
     |> then(fn equations ->
-      Enum.reject(equations, fn {terms, value} ->
+      equations
+      |> Enum.sort_by(fn {list, _} ->
+        for {n,var} <- list, do: {var, n}
+      end)
+      |> IO.inspect
+
+      Enum.reject(equations, fn {terms, value} = eq ->
         terms = for {n, var} <- terms, do: {-n, var}
         neg_eq = {terms, neg(value)}
-        Enum.member?(equations, neg_eq)
+        case neg_eq in equations do
+          true ->
+            IO.inspect eq, label: :eq
+            IO.inspect neg_eq, label: :neg
+            :io.nl
+            true
+            false
+          false ->
+            false
+        end
       end)
     end)
     |> Enum.map(fn {list, const} ->
