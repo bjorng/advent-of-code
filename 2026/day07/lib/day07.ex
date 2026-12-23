@@ -80,7 +80,13 @@ defmodule Day07 do
   end
 
   defp solve(equations, solutions) do
-    choose_var(equations)
+    subst = choose_var(equations)
+
+    ##    eq_subst(equations, var)
+  end
+
+  defp eq_subst(equations, var, subst) do
+    equations
   end
 
   defp choose_var(equations) do
@@ -91,19 +97,25 @@ defmodule Day07 do
 
     freq =
       eq_vars
-      |> Enum.concat
+      |> Enum.concat()
       |> Enum.frequencies()
 
-    eq_vars
-    |> Enum.flat_map(fn vars ->
+    equations
+    |> Enum.flat_map(fn {vars, value} ->
       n = length(vars)
-      Enum.map(vars, fn var ->
-        {Map.get(freq, var) * n, var}
+
+      Enum.map(vars, fn {_, var} ->
+        {Map.get(freq, var) * n, {var, vars, value}}
       end)
     end)
-    |> Enum.sort
-    |> hd
-    |> elem(1)
+    |> Enum.sort()
+    |> IO.inspect
+    |> then(fn [{_, {var, vars, value}} | _] ->
+      {n, ^var} = List.keyfind(vars, var, 1)
+      vars = List.keydelete(vars, var, 1)
+      vars = Enum.map(vars, fn {n, v} -> {-n, v} end)
+      {{n, var}, vars, value}
+    end)
   end
 
   defp print_equations(equations) do
@@ -121,7 +133,7 @@ defmodule Day07 do
       |> Enum.join(" + ")
       |> then(&[&1, " = (#{x}, #{y})\n"])
     end)
-    |> IO.puts
+    |> IO.puts()
   end
 
   defp check_equations(es) do
