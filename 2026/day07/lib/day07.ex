@@ -101,26 +101,23 @@ defmodule Day07 do
       )
 
     #    vars = Enum.sort_by(vars, &length(elem(&1, 1)))
-    IO.inspect solutions
     fixpoint(&back_subst/1, solutions)
   end
 
   defp back_subst(solutions) do
-    Enum.reduce(solutions, solutions, fn {var, {term, terms, value1}}, solutions ->
-      terms =
-        Enum.map(terms, fn {n1, var} ->
+    Enum.reduce(solutions, solutions, fn {var, {term, terms, value}}, solutions ->
+      {terms, value} =
+        Enum.flat_map_reduce(terms, value, fn {n1, var}, value ->
           case solutions do
             %{^var => {{n2, ^var}, [], {x, y}}} ->
-              value = {div(x, n2), div(y, n2)}
-              {n1, value}
+              new_value = {div(x, n2), div(y, n2)}
+              {[], sub(value, new_value)}
 
             %{} ->
-              {n1, var}
+              {[{n1, var}], value}
           end
         end)
-        |> Enum.sort
-        |> IO.inspect(label: :blurf)
-      Map.put(solutions, var, {term, terms, value1})
+      Map.put(solutions, var, {term, terms, value})
     end)
   end
 
