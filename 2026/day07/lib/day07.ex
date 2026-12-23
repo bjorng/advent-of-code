@@ -89,14 +89,27 @@ defmodule Day07 do
     |> Map.new
 
     {eqs, vars, solutions} = solve(MapSet.new(equations), vars, %{})
+    vars = Enum.sort_by(vars, &length(elem(&1, 1)))
     IO.inspect eqs
-    IO.inspect vars
+    :io.format("~p\n", [vars])
     IO.inspect solutions
   end
 
   defp solve(eqs, vars, solutions) do
     {eqs, vars, solutions} = peel_leaves(eqs, vars, solutions)
+    choose_pivot(vars)
+    |> IO.inspect(label: :pivot)
   end
+
+  defp choose_pivot(vars) do
+    Enum.min_by(vars, fn {var, eqs} ->
+      Enum.min_by(eqs, fn {terms, _} -> length(terms) end)
+      |> then(fn {terms, _} ->
+        (length(terms) - 1) * (length(eqs) - 1)
+      end)
+    end)
+  end
+
 
   defp peel_leaves(eqs, vars, solutions) do
     state = {eqs, vars, solutions}
