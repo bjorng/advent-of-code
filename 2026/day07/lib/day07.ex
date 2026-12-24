@@ -95,7 +95,7 @@ defmodule Day07 do
     solutions = %{}
     state = {equations, vars, solutions}
 
-    {eqs, vars, solutions} =
+    {_eqs, _vars, solutions} =
       fixpoint(
         fn {eqs, vars, solutions} ->
           IO.inspect(eqs, label: :eqs)
@@ -116,7 +116,7 @@ defmodule Day07 do
         fn {eqs, vars, solutions} ->
           {eqs, vars, solutions} = peel_unit(eqs, vars, solutions)
 
-          {eqs, vars, solutions} = peel_leaves(eqs, vars, solutions)
+          peel_leaves(eqs, vars, solutions)
         end,
         {eqs, vars, solutions}
       )
@@ -153,7 +153,7 @@ defmodule Day07 do
               {[{n1, var}], value}
 
             new_value ->
-              {[], sub(value, new_value)}
+              {[], add(value, new_value)}
           end
         end)
 
@@ -213,13 +213,20 @@ defmodule Day07 do
   end
 
   defp subst_pivot(eqs, var, {terms, value}) do
-    term = List.keyfind(terms, var, 1)
+    {n, var} = List.keyfind(terms, var, 1)
 
     terms = List.keydelete(terms, var, 1)
-    neg_terms = Enum.map(terms, fn {n, term} -> {-n, term} end)
 
-    eqs = subst(eqs, term, neg_terms, value)
-    {{term, neg_terms, value}, eqs}
+    if n < 0 do
+      terms = Enum.map(terms, fn {n, term} -> {-n, term} end)
+      eqs = subst(eqs, {-n, var}, terms, value)
+      {{{-n, var}, terms, value}, eqs}
+    else
+      terms = Enum.map(terms, fn {n, term} -> {-n, term} end)
+      value = neg(value)
+      eqs = subst(eqs, {n, var}, terms, value)
+      {{{n, var}, terms, value}, eqs}
+    end
   end
 
   defp subst(eqs, {subst_n, var}, subst_terms, subst_value) do
@@ -234,7 +241,13 @@ defmodule Day07 do
               Map.delete(eqs, eq_id)
 
             terms ->
+              IO.inspect var, label: :var
+              IO.inspect subst_n, label: :subst_n
               IO.inspect subst_terms, label: :subst_terms
+              IO.inspect subst_value, label: :subst_value
+              IO.inspect terms, label: :terms
+              IO.inspect value, label: :value
+              :io.nl
               terms = subst_terms ++ terms
               terms = for {n, var} <- terms, do: {n * subst_n, var}
 
@@ -256,8 +269,8 @@ defmodule Day07 do
                   Map.delete(eqs, eq_id)
 
                 _ ->
-                  value = sub(value, subst_value)
                   value = mul(value, subst_n)
+                  value = sub(value, mul(subst_n, subst_value))
 
                   Map.put(eqs, eq_id, {terms, value})
               end
@@ -288,8 +301,13 @@ defmodule Day07 do
     {n, ^var} = List.keyfind(terms, var, 1)
     term_vars = Enum.map(terms, &elem(&1, 1))
     terms = List.keydelete(terms, var, 1)
-    terms = Enum.map(terms, fn {n, v} -> {-n, v} end)
-    solutions = Map.put(solutions, var, {{n, var}, terms, value})
+    solution = if n < 0 do
+      {{-n, var}, terms, neg(value)}
+    else
+      terms = Enum.map(terms, fn {n, v} -> {-n, v} end)
+      {{n, var}, terms, value}
+    end
+    solutions = Map.put(solutions, var, solution)
     eqs = Map.delete(eqs, eq_id)
 
     vars =
@@ -304,6 +322,7 @@ defmodule Day07 do
             Map.put(vars, var, eq_ids)
         end
       end)
+    vars = init_vars(eqs)
 
     {eqs, vars, solutions}
   end
