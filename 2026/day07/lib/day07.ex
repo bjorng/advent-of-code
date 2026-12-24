@@ -307,7 +307,7 @@ defmodule Day07 do
           end
 
         [id1, id2] ->
-          eqs = sub_equations(eqs, id1, id2)
+          eqs = sub_equations(eqs, var, id1, id2)
           vars = init_vars(eqs)
           print_info(eqs, vars, solutions)
           {:cont, {eqs, vars, solutions}}
@@ -320,7 +320,7 @@ defmodule Day07 do
     end)
   end
 
-  defp sub_equations(eqs, id1, id2) do
+  defp sub_equations(eqs, var, id1, id2) do
     case eqs do
       %{^id1 => {terms1, value1} = eq1, ^id2 => {terms2, value2} = eq2} ->
         gv = &elem(&1, 1)
@@ -335,13 +335,8 @@ defmodule Day07 do
         else
           IO.puts("## subtracting equations: (#{id1}) - (#{id2})")
 
-          first =
-            intersection
-            |> MapSet.to_list()
-            |> hd
-
-          {n1, _} = List.keyfind(terms1, first, 1)
-          {n2, _} = List.keyfind(terms2, first, 1)
+          {n1, _} = List.keyfind(terms1, var, 1)
+          {n2, _} = List.keyfind(terms2, var, 1)
 
           terms1 = Enum.map(terms1, fn {m, v} -> {m * n2, v} end)
           terms2 = Enum.map(terms2, fn {m, v} -> {m * -n1, v} end)
