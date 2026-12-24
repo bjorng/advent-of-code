@@ -165,7 +165,7 @@ defmodule Day07 do
               {[{n1, var}], value}
 
             new_value ->
-              {[], add(value, new_value)}
+              {[], add(value, mul(n1, new_value))}
           end
         end)
 
@@ -312,8 +312,7 @@ defmodule Day07 do
           end
 
         [id1, id2] ->
-          eqs = sub_equations(eqs, var, id1, id2)
-          vars = init_vars(eqs)
+          {eqs, vars, solutions} = sub_equations(eqs, vars, solutions, var, id1, id2)
           print_info(eqs, vars, solutions)
           {:cont, {eqs, vars, solutions}}
 
@@ -325,7 +324,7 @@ defmodule Day07 do
     end)
   end
 
-  defp sub_equations(eqs, var, id1, id2) do
+  defp sub_equations(eqs, vars, solutions, var, id1, id2) do
     case eqs do
       %{^id1 => {terms1, value1} = eq1, ^id2 => {terms2, value2} = eq2} ->
         gv = &elem(&1, 1)
@@ -336,13 +335,13 @@ defmodule Day07 do
         union = MapSet.union(set1, set2)
 
         if MapSet.size(union) - MapSet.size(intersection) > 2 do
-          eqs
+          {eqs, vars, solutions}
         else
           IO.puts("## subtracting equations: (#{id1}) - (#{id2})")
 
-          IO.inspect var, label: :var
-          IO.inspect eq1, label: :eq1
-          IO.inspect eq2, label: :eq2
+#          IO.inspect(var, label: :var)
+#          IO.inspect(eq1, label: :eq1)
+#          IO.inspect(eq2, label: :eq2)
 
           {n1, _} = List.keyfind(terms1, var, 1)
           {n2, _} = List.keyfind(terms2, var, 1)
@@ -367,11 +366,20 @@ defmodule Day07 do
           value = sub(mul(n2, value1), mul(n1, value2))
           eq = {terms, value}
 
-          Map.put(eqs, id1, eq)
+          eqs = Map.put(eqs, id1, eq)
+
+          case terms2 do
+            [_, _] ->
+              peel_leaf(var, id2, {eqs, vars, solutions})
+
+            _ ->
+              vars = init_vars(eqs)
+              {eqs, vars, solutions}
+          end
         end
 
       %{} ->
-        eqs
+        {eqs, vars, solutions}
     end
   end
 
@@ -391,20 +399,6 @@ defmodule Day07 do
 
     solutions = Map.put(solutions, var, solution)
     eqs = Map.delete(eqs, eq_id)
-
-    vars =
-      Enum.reduce(term_vars, vars, fn var, vars ->
-        %{^var => eq_ids} = vars
-
-        case eq_ids -- [eq_id] do
-          [] ->
-            Map.delete(vars, var)
-
-          eq_ids ->
-            Map.put(vars, var, eq_ids)
-        end
-      end)
-
     vars = init_vars(eqs)
 
     {eqs, vars, solutions}
