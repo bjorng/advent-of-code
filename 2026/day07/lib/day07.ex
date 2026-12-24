@@ -116,7 +116,13 @@ defmodule Day07 do
     {eqs, vars, solutions} =
       fixpoint(
         fn {eqs, vars, solutions} ->
-          {eqs, vars, solutions} = peel_unit(eqs, vars, solutions)
+          {eqs, vars, solutions} =
+            fixpoint(
+              fn {eqs, vars, solutions} ->
+                peel_unit(eqs, vars, solutions)
+              end,
+              {eqs, vars, solutions}
+            )
 
           peel_leaves(eqs, vars, solutions)
         end,
@@ -131,7 +137,7 @@ defmodule Day07 do
 
     case choose_pivot(vars, eqs) do
       nil ->
-        IO.inspect vars, label: :no_pivot
+        IO.inspect(vars, label: :no_pivot)
         {eqs, vars, solutions}
 
       {var, eq_id} ->
@@ -212,7 +218,7 @@ defmodule Day07 do
         {[{_, var} = term], value} ->
           {subst, eqs} = subst_pivot(eqs, var, eq)
           solutions = Map.put(solutions, var, subst)
-          #vars = Map.delete(vars, var)
+          # vars = Map.delete(vars, var)
           vars = init_vars(eqs)
 
           {eqs, vars, solutions}
@@ -248,28 +254,28 @@ defmodule Day07 do
         {n, ^var} ->
           case List.keydelete(terms, var, 1) do
             [] ->
-              IO.inspect eq_id, label: :deleted
+              IO.inspect(eq_id, label: :deleted)
               Map.delete(eqs, eq_id)
 
             terms ->
-              IO.inspect eq_id, label: :eq_id
-              IO.inspect var, label: :var
-              IO.inspect subst_n, label: :subst_n
-              IO.inspect subst_terms, label: :subst_terms
-              IO.inspect subst_value, label: :subst_value
-              IO.inspect n, label: :n
-              IO.inspect terms, label: :terms
-              IO.inspect value, label: :value
+              IO.inspect(eq_id, label: :eq_id)
+              IO.inspect(var, label: :var)
+              IO.inspect(subst_n, label: :subst_n)
+              IO.inspect(subst_terms, label: :subst_terms)
+              IO.inspect(subst_value, label: :subst_value)
+              IO.inspect(n, label: :n)
+              IO.inspect(terms, label: :terms)
+              IO.inspect(value, label: :value)
 
               subst_terms = for {n1, var} <- subst_terms, do: {n * n1, var}
               terms = for {n1, var} <- terms, do: {subst_n * n1, var}
               terms = subst_terms ++ terms
 
-              IO.inspect subst_terms, label: :subst_terms
-              IO.inspect terms, label: :terms
-              #terms = for {n, var} <- terms, do: {n * subst_n, var}
+              IO.inspect(subst_terms, label: :subst_terms)
+              IO.inspect(terms, label: :terms)
+              # terms = for {n, var} <- terms, do: {n * subst_n, var}
               subst_value = mul(n, subst_value)
-              IO.inspect subst_value, label: :subst_value
+              IO.inspect(subst_value, label: :subst_value)
 
               terms =
                 Enum.sort(terms)
@@ -284,26 +290,26 @@ defmodule Day07 do
                   end
                 end)
 
-                IO.inspect terms, label: :terms
+              IO.inspect(terms, label: :terms)
 
               case terms do
                 [] ->
-                  IO.inspect value, label: :value
+                  IO.inspect(value, label: :value)
                   value = mul(subst_n, value)
-                  IO.inspect value, label: :value
+                  IO.inspect(value, label: :value)
                   value = sub(value, subst_value)
-                  IO.inspect value, label: :value
+                  IO.inspect(value, label: :value)
                   {0, 0} = value
-                  IO.inspect eq_id, label: :deleted
-                  :io.nl
+                  IO.inspect(eq_id, label: :deleted)
+                  :io.nl()
                   Map.delete(eqs, eq_id)
 
                 _ ->
                   value = mul(subst_n, value)
-                  IO.inspect value, label: :value
+                  IO.inspect(value, label: :value)
                   value = sub(value, subst_value)
-                  IO.inspect value, label: :value
-                  :io.nl
+                  IO.inspect(value, label: :value)
+                  :io.nl()
 
                   Map.put(eqs, eq_id, {terms, value})
               end
@@ -333,20 +339,23 @@ defmodule Day07 do
   end
 
   defp peel_leaf(var, eq_id, {eqs, vars, solutions}) when is_integer(eq_id) do
-    IO.inspect {var, eq_id}, label: :peel
+    IO.inspect({var, eq_id}, label: :peel)
     {terms, value} = Map.get(eqs, eq_id)
     {n, ^var} = List.keyfind(terms, var, 1)
     term_vars = Enum.map(terms, &elem(&1, 1))
     terms = List.keydelete(terms, var, 1)
-    solution = if n < 0 do
-      {{-n, var}, terms, neg(value)}
-    else
-      terms = Enum.map(terms, fn {n, v} -> {-n, v} end)
-      {{n, var}, terms, value}
-    end
+
+    solution =
+      if n < 0 do
+        {{-n, var}, terms, neg(value)}
+      else
+        terms = Enum.map(terms, fn {n, v} -> {-n, v} end)
+        {{n, var}, terms, value}
+      end
+
     solutions = Map.put(solutions, var, solution)
     eqs = Map.delete(eqs, eq_id)
-    IO.inspect eq_id, label: :deleted
+    IO.inspect(eq_id, label: :deleted)
 
     vars =
       Enum.reduce(term_vars, vars, fn var, vars ->
@@ -360,6 +369,7 @@ defmodule Day07 do
             Map.put(vars, var, eq_ids)
         end
       end)
+
     vars = init_vars(eqs)
 
     {eqs, vars, solutions}
