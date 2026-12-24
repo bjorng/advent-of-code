@@ -278,7 +278,8 @@ defmodule Day07 do
               IO.inspect(subst_value, label: :subst_value)
 
               terms =
-                Enum.sort(terms)
+                terms
+                |> Enum.sort_by(&elem(&1, 1))
                 |> Enum.chunk_by(&elem(&1, 1))
                 |> Enum.flat_map(fn [{_, var} | _] = chunk ->
                   case Enum.sum_by(chunk, &elem(&1, 0)) do
@@ -332,10 +333,67 @@ defmodule Day07 do
             {:cont, state}
           end
 
-        [_, _ | _] ->
+        [id1, id2] ->
+          eqs = sub_equations(eqs, id1, id2)
+          {:cont, {eqs, vars, solutions}}
+
+        [_ | _] ->
           {:halt, state}
       end
     end)
+  end
+
+  defp sub_equations(eqs, id1, id2) do
+    case eqs do
+      %{^id1 => {terms1, value1} = eq1, ^id2 => {terms2, value2} = eq2} ->
+        gv = &elem(&1, 1)
+
+        set1 = MapSet.new(Enum.map(terms1, gv))
+        set2 = MapSet.new(Enum.map(terms2, gv))
+        intersection = MapSet.intersection(set1, set2)
+        union = MapSet.union(set1, set2)
+
+        if MapSet.size(union) - MapSet.size(intersection) <= 2 do
+          first =
+            intersection
+            |> MapSet.to_list()
+            |> hd
+
+          {n1, _} = List.keyfind(terms1, first, 1)
+          {n2, _} = List.keyfind(terms2, first, 1)
+          IO.inspect(eq1, label: :eq1)
+          IO.inspect(eq2, label: :eq2)
+          IO.inspect(first, label: :first)
+          IO.inspect {n1, n2, n1 * n2, Integer.gcd(n1, n2)}
+
+          terms1 = Enum.map(terms1, fn {m, v} -> {m * n2, v} end)
+          terms2 = Enum.map(terms2, fn {m, v} -> {m * -n1, v} end)
+          terms =
+            terms1 ++ terms2
+            |> Enum.sort_by(&elem(&1, 1))
+            |> Enum.chunk_by(&elem(&1, 1))
+            |> Enum.flat_map(fn [{_, var} | _] = chunk ->
+            case Enum.sum_by(chunk, &elem(&1, 0)) do
+              0 ->
+                []
+
+              n ->
+                [{n, var}]
+            end
+          end)
+          value = sub(mul(n2, value1), mul(n1, value1))
+          eq = {terms, value}
+          IO.inspect eq, label: :eq
+
+          :io.nl()
+          eqs
+          |> Map.put(id1, eq)
+          |> Map.delete(id2)
+        end
+
+      %{} ->
+        eqs
+    end
   end
 
   defp peel_leaf(var, eq_id, {eqs, vars, solutions}) when is_integer(eq_id) do

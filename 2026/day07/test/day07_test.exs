@@ -11,10 +11,10 @@ defmodule Day07Test do
   end
 
   test "part 2 with example" do
-    # assert Day07.part2(example5()) == {-5, -5}
-    # assert Day07.part2(example2()) == {7, 1}
-    # assert Day07.part2(example3()) == {0, 0}
-    # assert Day07.part2(example4()) == {0, 0}
+    assert Day07.part2(example5()) == {-5, -5}
+    assert Day07.part2(example2()) == {7, 1}
+    assert Day07.part2(example3()) == {0, 0}
+    assert Day07.part2(example4()) == {0, 0}
   end
 
   test "part 2 with my input data" do
