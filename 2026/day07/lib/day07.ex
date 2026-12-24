@@ -83,8 +83,6 @@ defmodule Day07 do
       end)
       |> Map.new()
 
-      print_equations(equations)
-
     vars = init_vars(equations)
 
     solutions = %{}
@@ -100,11 +98,12 @@ defmodule Day07 do
         state
       )
 
-    print_solutions(solutions)
-
     solutions = fixpoint(&back_subst/1, solutions)
 
+    IO.puts("# solutions after back substituting")
     print_solutions(solutions)
+
+    solutions
   end
 
   defp print_info(eqs, vars, solutions) do
@@ -122,20 +121,18 @@ defmodule Day07 do
     {eqs, vars, solutions} =
       fixpoint(
         fn {eqs, vars, solutions} ->
-          {eqs, vars, solutions} =
-            fixpoint(
-              fn {eqs, vars, solutions} ->
-                peel_unit(eqs, vars, solutions)
-              end,
-              {eqs, vars, solutions}
-            )
+          IO.puts("## peeling units...")
+          {eqs, vars, solutions} = peel_unit(eqs, vars, solutions)
+          print_info(eqs, vars, solutions)
 
-          peel_leaves(eqs, vars, solutions)
+          IO.puts("## peeling leaves...")
+          {eqs, vars, solutions} = peel_leaves(eqs, vars, solutions)
+          print_info(eqs, vars, solutions)
+
+          {eqs, vars, solutions}
         end,
         {eqs, vars, solutions}
       )
-
-    print_info(eqs, vars, solutions)
 
     case choose_pivot(vars, eqs) do
       nil ->
@@ -257,7 +254,6 @@ defmodule Day07 do
               Map.delete(eqs, eq_id)
 
             terms ->
-
               subst_terms = for {n1, var} <- subst_terms, do: {n * n1, var}
               terms = for {n1, var} <- terms, do: {subst_n * n1, var}
               terms = subst_terms ++ terms
@@ -312,6 +308,8 @@ defmodule Day07 do
 
         [id1, id2] ->
           eqs = sub_equations(eqs, id1, id2)
+          vars = init_vars(eqs)
+          print_info(eqs, vars, solutions)
           {:cont, {eqs, vars, solutions}}
 
         [_ | _] ->
@@ -332,7 +330,11 @@ defmodule Day07 do
         intersection = MapSet.intersection(set1, set2)
         union = MapSet.union(set1, set2)
 
-        if MapSet.size(union) - MapSet.size(intersection) <= 2 do
+        if MapSet.size(union) - MapSet.size(intersection) > 2 do
+          eqs
+        else
+          IO.puts("## subtracting equations: (#{id1}) - (#{id2})")
+
           first =
             intersection
             |> MapSet.to_list()
@@ -343,24 +345,25 @@ defmodule Day07 do
 
           terms1 = Enum.map(terms1, fn {m, v} -> {m * n2, v} end)
           terms2 = Enum.map(terms2, fn {m, v} -> {m * -n1, v} end)
+
           terms =
-            terms1 ++ terms2
+            (terms1 ++ terms2)
             |> Enum.sort_by(&elem(&1, 1))
             |> Enum.chunk_by(&elem(&1, 1))
             |> Enum.flat_map(fn [{_, var} | _] = chunk ->
-            case Enum.sum_by(chunk, &elem(&1, 0)) do
-              0 ->
-                []
+              case Enum.sum_by(chunk, &elem(&1, 0)) do
+                0 ->
+                  []
 
-              n ->
-                [{n, var}]
-            end
-          end)
+                n ->
+                  [{n, var}]
+              end
+            end)
+
           value = sub(mul(n2, value1), mul(n1, value2))
           eq = {terms, value}
-          id = map_size(eqs)
 
-          Map.put(eqs, id, eq)
+          Map.put(eqs, id1, eq)
         end
 
       %{} ->
@@ -405,12 +408,14 @@ defmodule Day07 do
 
   defp print_vars(vars) do
     vars
-    |> Enum.sort
+    |> Enum.sort()
     |> Enum.map(fn {var, eq_ids} ->
-      [var, ": ",
-       Enum.map(eq_ids, &Integer.to_string(&1))
-       |> Enum.join(", "),
-       "\n"
+      [
+        var,
+        ": ",
+        Enum.map(eq_ids, &Integer.to_string(&1))
+        |> Enum.join(", "),
+        "\n"
       ]
     end)
     |> IO.puts()
@@ -419,18 +424,19 @@ defmodule Day07 do
   defp print_equations(equations) do
     equations
     |> Enum.map(fn {index, {list, {x, y}}} ->
-      ["#{index}: ",
-      list
-      |> Enum.flat_map(fn {n, var} ->
-        case n do
-          0 -> []
-          1 -> [var]
-          -1 -> ["-#{var}"]
-          _ -> ["#{n}*#{var}"]
-        end
-      end)
-      |> Enum.join(" + ")
-      |> then(&[&1, " = (#{x}, #{y})\n"])
+      [
+        "#{index}: ",
+        list
+        |> Enum.flat_map(fn {n, var} ->
+          case n do
+            0 -> []
+            1 -> [var]
+            -1 -> ["-#{var}"]
+            _ -> ["#{n}*#{var}"]
+          end
+        end)
+        |> Enum.join(" + ")
+        |> then(&[&1, " = (#{x}, #{y})\n"])
       ]
     end)
     |> IO.puts()
@@ -439,24 +445,25 @@ defmodule Day07 do
   defp print_solutions(solutions) do
     solutions
     |> Enum.map(fn {var, {{n, var}, terms, {x, y}}} ->
-      [case n do
+      [
+        case n do
           0 -> []
           1 -> [var]
           -1 -> ["-#{var}"]
           _ -> ["#{n}*#{var}"]
-       end,
-       " = ",
-       terms
-       |> Enum.flat_map(fn {n, var} ->
-         case n do
-           0 -> []
-           1 -> [var]
-           -1 -> ["-#{var}"]
-           _ -> ["#{n}*#{var}"]
-         end
-       end)
-       |> then(&(&1 ++ ["(#{x}, #{y})\n"]))
-       |> Enum.join(" + ")
+        end,
+        " = ",
+        terms
+        |> Enum.flat_map(fn {n, var} ->
+          case n do
+            0 -> []
+            1 -> [var]
+            -1 -> ["-#{var}"]
+            _ -> ["#{n}*#{var}"]
+          end
+        end)
+        |> then(&(&1 ++ ["(#{x}, #{y})\n"]))
+        |> Enum.join(" + ")
       ]
     end)
     |> IO.puts()
