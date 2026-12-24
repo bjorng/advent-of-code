@@ -295,13 +295,18 @@ defmodule Day07 do
   defp peel_leaves(eqs, vars, solutions) do
     state = {eqs, vars, solutions}
 
+    vars = init_vars(eqs)
+
     vars
     |> Enum.sort_by(&length(elem(&1, 1)))
     |> Enum.reduce_while(state, fn {var, eq_ids}, {eqs, vars, solutions} = state ->
       case eq_ids do
         [eq_id] ->
           if is_map_key(eqs, eq_id) do
-            {:cont, peel_leaf(var, eq_id, state)}
+            {eqs, vars, solutions} = peel_leaf(var, eq_id, state)
+            vars = init_vars(eqs)
+            {eqs, vars, solutions}
+            {:halt, state}
           else
             {:cont, state}
           end
@@ -334,6 +339,10 @@ defmodule Day07 do
           eqs
         else
           IO.puts("## subtracting equations: (#{id1}) - (#{id2})")
+
+          IO.inspect var, label: :var
+          IO.inspect eq1, label: :eq1
+          IO.inspect eq2, label: :eq2
 
           {n1, _} = List.keyfind(terms1, var, 1)
           {n2, _} = List.keyfind(terms2, var, 1)
