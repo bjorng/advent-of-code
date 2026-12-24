@@ -121,6 +121,11 @@ defmodule Day07 do
         {eqs, vars, solutions}
       )
 
+    IO.inspect(eqs, label: :eqs)
+    IO.inspect(vars, label: :vars)
+    IO.inspect(solutions, label: :solutions)
+    :io.nl()
+
     case choose_pivot(vars, eqs) do
       nil ->
         {eqs, vars, solutions}
@@ -218,12 +223,11 @@ defmodule Day07 do
     terms = List.keydelete(terms, var, 1)
 
     if n < 0 do
-      terms = Enum.map(terms, fn {n, term} -> {-n, term} end)
+      value = neg(value)
       eqs = subst(eqs, {-n, var}, terms, value)
       {{{-n, var}, terms, value}, eqs}
     else
       terms = Enum.map(terms, fn {n, term} -> {-n, term} end)
-      value = neg(value)
       eqs = subst(eqs, {n, var}, terms, value)
       {{{n, var}, terms, value}, eqs}
     end
@@ -241,15 +245,20 @@ defmodule Day07 do
               Map.delete(eqs, eq_id)
 
             terms ->
+              IO.inspect eq_id, label: :eq_id
               IO.inspect var, label: :var
               IO.inspect subst_n, label: :subst_n
               IO.inspect subst_terms, label: :subst_terms
               IO.inspect subst_value, label: :subst_value
+              IO.inspect n, label: :n
               IO.inspect terms, label: :terms
               IO.inspect value, label: :value
-              :io.nl
+              subst_terms = for {n1, var} <- subst_terms, do: {n * n1, var}
+              terms = for {n1, var} <- terms, do: {subst_n * n1, var}
               terms = subst_terms ++ terms
-              terms = for {n, var} <- terms, do: {n * subst_n, var}
+              IO.inspect subst_terms, label: :subst_terms
+              IO.inspect terms, label: :terms
+              #terms = for {n, var} <- terms, do: {n * subst_n, var}
 
               terms =
                 Enum.sort(terms)
@@ -264,13 +273,16 @@ defmodule Day07 do
                   end
                 end)
 
+                IO.inspect terms, label: :terms
+                :io.nl
+
               case terms do
                 [] ->
                   Map.delete(eqs, eq_id)
 
                 _ ->
-                  value = mul(value, subst_n)
-                  value = sub(value, mul(subst_n, subst_value))
+                  value = mul(subst_n, value)
+                  value = sub(value, mul(n, subst_value))
 
                   Map.put(eqs, eq_id, {terms, value})
               end
