@@ -253,12 +253,16 @@ defmodule Day07 do
               IO.inspect n, label: :n
               IO.inspect terms, label: :terms
               IO.inspect value, label: :value
+
               subst_terms = for {n1, var} <- subst_terms, do: {n * n1, var}
               terms = for {n1, var} <- terms, do: {subst_n * n1, var}
               terms = subst_terms ++ terms
+
               IO.inspect subst_terms, label: :subst_terms
               IO.inspect terms, label: :terms
               #terms = for {n, var} <- terms, do: {n * subst_n, var}
+              subst_value = mul(n, subst_value)
+              IO.inspect subst_value, label: :subst_value
 
               terms =
                 Enum.sort(terms)
@@ -274,15 +278,18 @@ defmodule Day07 do
                 end)
 
                 IO.inspect terms, label: :terms
-                :io.nl
 
               case terms do
                 [] ->
+                  :io.nl
                   Map.delete(eqs, eq_id)
 
                 _ ->
                   value = mul(subst_n, value)
-                  value = sub(value, mul(n, subst_value))
+                  IO.inspect value, label: :value
+                  value = sub(value, subst_value)
+                  IO.inspect value, label: :value
+                  :io.nl
 
                   Map.put(eqs, eq_id, {terms, value})
               end
