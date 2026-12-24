@@ -11,14 +11,15 @@ defmodule Day07Test do
   end
 
   test "part 2 with example" do
-    #    assert Day07.part2(example5()) == {-5, -5}
-    #    assert Day07.part2(example2()) == {7, 1}
+    assert Day07.part2(example6()) == {3, 2}
+    assert Day07.part2(example5()) == {-5, -5}
+    assert Day07.part2(example2()) == {7, 1}
     assert Day07.part2(example3()) == {0, 0}
-#    assert Day07.part2(example4()) == {0, 0}
+    assert Day07.part2(example4()) == {0, 0}
   end
 
   test "part 2 with my input data" do
-    # assert Day07.part2(input()) == {0, 0}
+#    assert Day07.part2(input()) == {0, 0}
   end
 
   defp example() do
@@ -80,6 +81,17 @@ defmodule Day07Test do
     A is at 0,0
     A is between SHOVEL and X
     SHOVEL is 10,10 from X
+    """
+    |> String.split("\n", trim: true)
+  end
+
+  defp example6() do
+    """
+    M is between A and B
+    N is between A and B
+    N is 2,6 from Q
+    Q is at 4,1
+    M is 3,5 from X
     """
     |> String.split("\n", trim: true)
   end
