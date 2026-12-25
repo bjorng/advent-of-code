@@ -168,6 +168,7 @@ defmodule Day07 do
     case do_get_solution(solutions, var) do
       {{1, ^var}, [], value} ->
         value
+
       _ ->
         nil
     end
@@ -183,7 +184,7 @@ defmodule Day07 do
   end
 
   defp do_get_solution(solutions, var) do
-    IO.inspect(var, label: :var)
+    # IO.inspect(var, label: :top_var)
 
     case solutions do
       %{^var => {{n, ^var}, [], {x, y}}} ->
@@ -192,6 +193,7 @@ defmodule Day07 do
       %{^var => {{n, ^var}, terms, value}} ->
         Enum.reduce(terms, {[], value}, fn {n, var}, {free, value} ->
           {{n1, ^var}, v_terms, v_value} = do_get_solution(solutions, var)
+          IO.inspect(n, label: :n)
           v_terms = Enum.map(v_terms, fn {n2, v} -> {n2 * n, v} end)
           free = v_terms ++ free
           value = add(value, mul(n1, v_value))
@@ -212,7 +214,14 @@ defmodule Day07 do
               end
             end)
 
-          {{n, var}, free, value}
+          case free do
+            [] ->
+              {x, y} = value
+              {{1, var}, [], {div(x, n), div(y, n)}}
+
+            [_ | _] ->
+              {{n, var}, free, value}
+          end
           |> IO.inspect(label: :result)
         end)
 
