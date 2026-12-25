@@ -126,7 +126,15 @@ defmodule Day07 do
           print_info(eqs, vars, solutions)
 
           IO.puts("## peeling leaves...")
-          {eqs, vars, solutions} = peel_leaves(eqs, vars, solutions)
+
+          {eqs, vars, solutions} =
+            fixpoint(
+              fn {eqs, vars, solutions} ->
+                peel_leaves(eqs, vars, solutions)
+              end,
+              {eqs, vars, solutions}
+            )
+
           print_info(eqs, vars, solutions)
 
           {eqs, vars, solutions}
@@ -156,30 +164,66 @@ defmodule Day07 do
     |> Map.new()
   end
 
-  defp back_subst(solutions) do
-    Enum.reduce(solutions, solutions, fn {var, {term, terms, value}}, solutions ->
-      {terms, value} =
-        Enum.flat_map_reduce(terms, value, fn {n1, var}, value ->
-          case get_solution(solutions, var) do
-            nil ->
-              {[{n1, var}], value}
-
-            new_value ->
-              {[], add(value, mul(n1, new_value))}
-          end
-        end)
-
-      Map.put(solutions, var, {term, terms, value})
-    end)
+  defp get_solution(solutions, var) do
+    case do_get_solution(solutions, var) do
+      {{1, ^var}, [], value} ->
+        value
+      _ ->
+        nil
+    end
   end
 
-  defp get_solution(solutions, var) do
+  defp back_subst(solutions) do
+    IO.inspect(solutions, label: :solutions)
+
+    Enum.map(solutions, fn {var, _} ->
+      {var, do_get_solution(solutions, var)}
+    end)
+    |> Map.new()
+  end
+
+  defp do_get_solution(solutions, var) do
+    IO.inspect(var, label: :var)
+
     case solutions do
       %{^var => {{n, ^var}, [], {x, y}}} ->
-        {div(x, n), div(y, n)}
+        {{1, var}, [], {div(x, n), div(y, n)}}
+
+      %{^var => {{n, ^var}, terms, value}} ->
+        Enum.reduce(terms, {[], value}, fn {n, var}, {free, value} ->
+          {{n1, ^var}, v_terms, v_value} = do_get_solution(solutions, var)
+          v_terms = Enum.map(v_terms, fn {n2, v} -> {n2 * n, v} end)
+          free = v_terms ++ free
+
+          if v_value == :free do
+            {free, value}
+          else
+            value = add(value, mul(n1, v_value))
+            {free, value}
+          end
+        end)
+        |> then(fn {free, value} ->
+          free =
+            free
+            |> Enum.sort_by(&elem(&1, 1))
+            |> Enum.chunk_by(&elem(&1, 1))
+            |> Enum.flat_map(fn [{_, var} | _] = chunk ->
+              case Enum.sum_by(chunk, &elem(&1, 0)) do
+                0 ->
+                  []
+
+                n ->
+                  [{n, var}]
+              end
+            end)
+
+          {{n, var}, free, value}
+          |> IO.inspect(label: :result)
+        end)
 
       %{} ->
-        nil
+        # Free variable
+        {{1, var}, [{1, var}], {0, 0}}
     end
   end
 
@@ -312,11 +356,13 @@ defmodule Day07 do
           end
 
         [id1, id2] ->
+          IO.inspect({id1, id2}, label: :blurf)
           {eqs, vars, solutions} = sub_equations(eqs, vars, solutions, var, id1, id2)
           print_info(eqs, vars, solutions)
           {:cont, {eqs, vars, solutions}}
 
         [_ | _] ->
+          IO.inspect(eq_ids, label: :eq_ids)
           vars = init_vars(eqs)
           state = {eqs, vars, solutions}
           {:halt, state}
@@ -335,13 +381,15 @@ defmodule Day07 do
         union = MapSet.union(set1, set2)
 
         if MapSet.size(union) - MapSet.size(intersection) > 2 do
+          IO.inspect(set1, label: :set1)
+          IO.inspect(set2, label: :set2)
           {eqs, vars, solutions}
         else
           IO.puts("## subtracting equations: (#{id1}) - (#{id2})")
 
-#          IO.inspect(var, label: :var)
-#          IO.inspect(eq1, label: :eq1)
-#          IO.inspect(eq2, label: :eq2)
+          IO.inspect(var, label: :var)
+          IO.inspect(eq1, label: :eq1)
+          IO.inspect(eq2, label: :eq2)
 
           {n1, _} = List.keyfind(terms1, var, 1)
           {n2, _} = List.keyfind(terms2, var, 1)
