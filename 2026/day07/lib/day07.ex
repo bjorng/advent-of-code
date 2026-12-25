@@ -200,27 +200,22 @@ defmodule Day07 do
         {{1, var}, [], {div(x, n), div(y, n)}}
 
       %{^var => {{n0, ^var}, terms, value} = rule} ->
-        IO.inspect(rule, label: :rule)
 
         Enum.map(terms, fn {n, var} ->
           {n, do_get_solution(solutions, var)}
         end)
         |> then(fn rules ->
-          IO.inspect(rules, label: :rules)
 
           product =
             Enum.product_by(rules, fn {_, {{n, _}, _, _}} -> n end)
-            |> IO.inspect(label: :product)
 
           rule =
             mul_rule(rule, product)
-            |> IO.inspect(label: :new_rule)
 
           Enum.reduce(
             rules,
             {[], value},
             fn {n1, {{n2, var}, v_terms, v_value}}, {free, value} ->
-              IO.inspect({{n2, var}, v_terms, v_value}, label: :yyy)
               blurf = div(n1 * product, n2)
               v_terms = Enum.map(v_terms, fn {n, v} -> {blurf * n, v} end)
               free = v_terms ++ free
@@ -229,7 +224,6 @@ defmodule Day07 do
             end
           )
           |> then(fn {free, value} ->
-            IO.inspect({free, value}, label: :fixed)
 
             {{n0 * product, var}, free, value}
             |> normalize
