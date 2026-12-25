@@ -446,7 +446,7 @@ defmodule Day07 do
     |> IO.puts()
   end
 
-  defp print_solutions(solutions) do
+  def print_solutions(solutions) do
     solutions
     |> Enum.map(fn {var, {{n, var}, terms, {x, y}}} ->
       [
