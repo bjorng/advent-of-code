@@ -199,19 +199,28 @@ defmodule Day07 do
       %{^var => {{n, ^var}, [], {x, y}}} ->
         {{1, var}, [], {div(x, n), div(y, n)}}
 
-      %{^var => {{n0, ^var}, terms, value} = xxx} ->
-        Enum.reduce(terms, {[], value}, fn {n1, var}, {free, value} ->
-          {{n2, ^var}, v_terms, v_value} = do_get_solution(solutions, var)
-
-          if n2 != 1 do
-            IO.inspect(xxx, label: :xxx)
-            IO.inspect({{n2, var}, v_terms, v_value}, label: :yyy)
-          end
-
-          v_terms = Enum.map(v_terms, fn {n, v} -> {n1 * n, v} end)
-          free = v_terms ++ free
-          value = add(value, mul(n1, v_value))
-          {free, value}
+      %{^var => {{n0, ^var}, terms, value} = rule} ->
+        IO.inspect(rule, label: :rule)
+        Enum.map(terms, fn {n, var} ->
+          {n, do_get_solution(solutions, var)}
+        end)
+        |> then(fn rules ->
+          IO.inspect(rules, label: :rules)
+          product = Enum.product_by(rules, fn {_, {{n, _}, _, _}} -> n end)
+          |> IO.inspect(label: :product)
+          rule = mul_rule(rule, product)
+          |> IO.inspect(label: :new_rule)
+          Enum.reduce(
+            rules,
+            {[], value},
+            fn {n1, {{n2, var}, v_terms, v_value}}, {free, value} ->
+              IO.inspect({{n2, var}, v_terms, v_value}, label: :yyy)
+              v_terms = Enum.map(v_terms, fn {n, v} -> {n1 * n, v} end)
+              free = v_terms ++ free
+              value = add(value, mul(n1, v_value))
+              {free, value}
+            end
+          )
         end)
         |> then(fn {free, value} ->
           {free, _} = normalize({free, {0, 0}})
@@ -230,6 +239,12 @@ defmodule Day07 do
         # Free variable
         {{1, var}, [{1, var}], {0, 0}}
     end
+  end
+
+  defp mul_rule({{n, var}, terms, value}, factor) do
+    {{n * factor, var},
+     Enum.map(terms, fn {n, v} -> {n * factor, v} end),
+     mul(factor, value)}
   end
 
   defp normalize({terms, {x, y} = value}) do
