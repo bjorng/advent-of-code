@@ -201,15 +201,21 @@ defmodule Day07 do
 
       %{^var => {{n0, ^var}, terms, value} = rule} ->
         IO.inspect(rule, label: :rule)
+
         Enum.map(terms, fn {n, var} ->
           {n, do_get_solution(solutions, var)}
         end)
         |> then(fn rules ->
           IO.inspect(rules, label: :rules)
-          product = Enum.product_by(rules, fn {_, {{n, _}, _, _}} -> n end)
-          |> IO.inspect(label: :product)
-          rule = mul_rule(rule, product)
-          |> IO.inspect(label: :new_rule)
+
+          product =
+            Enum.product_by(rules, fn {_, {{n, _}, _, _}} -> n end)
+            |> IO.inspect(label: :product)
+
+          rule =
+            mul_rule(rule, product)
+            |> IO.inspect(label: :new_rule)
+
           Enum.reduce(
             rules,
             {[], value},
@@ -222,19 +228,12 @@ defmodule Day07 do
               {free, value}
             end
           )
-        end)
-        |> then(fn {free, value} ->
-          IO.inspect {free, value}, label: :fixed
-          {free, _} = normalize({free, {0, 0}})
+          |> then(fn {free, value} ->
+            IO.inspect({free, value}, label: :fixed)
 
-          case free do
-            [] ->
-              {x, y} = value
-              {{1, var}, [], {div(x, n0), div(y, n0)}}
-
-            [_ | _] ->
-              {{n0, var}, free, value}
-          end
+            {{n0 * product, var}, free, value}
+            |> normalize
+          end)
         end)
 
       %{} ->
@@ -244,12 +243,10 @@ defmodule Day07 do
   end
 
   defp mul_rule({{n, var}, terms, value}, factor) do
-    {{n * factor, var},
-     Enum.map(terms, fn {n, v} -> {n * factor, v} end),
-     mul(factor, value)}
+    {{n * factor, var}, Enum.map(terms, fn {n, v} -> {n * factor, v} end), mul(factor, value)}
   end
 
-  defp normalize({terms, {x, y} = value}) do
+  defp normalize({{n0, var}, terms, {x, y} = value}) do
     terms
     |> Enum.sort_by(&elem(&1, 1))
     |> Enum.chunk_by(&elem(&1, 1))
@@ -263,7 +260,9 @@ defmodule Day07 do
       end
     end)
     |> then(fn terms ->
-      gcd = Integer.gcd(x, y)
+      gcd =
+        Integer.gcd(x, y)
+        |> Integer.gcd(n0)
 
       gcd =
         Enum.reduce(terms, gcd, fn {n, _}, gcd ->
@@ -271,11 +270,11 @@ defmodule Day07 do
         end)
 
       if gcd == 0 do
-        {terms, value}
+        {{n0, var}, terms, value}
       else
         terms = Enum.map(terms, fn {n, v} -> {div(n, gcd), v} end)
         value = {div(x, gcd), div(y, gcd)}
-        {terms, value}
+        {{div(n0, gcd), var}, terms, value}
       end
     end)
   end
@@ -360,12 +359,12 @@ defmodule Day07 do
               value = mul(subst_n, value)
               value = sub(value, subst_value)
 
-              case normalize({terms, value}) do
-                {[], value} ->
+              case normalize({{0, ""}, terms, value}) do
+                {_, [], value} ->
                   {0, 0} = value
                   Map.delete(eqs, eq_id)
 
-                {terms, value} ->
+                {_, terms, value} ->
                   Map.put(eqs, eq_id, {terms, value})
               end
           end
@@ -428,7 +427,8 @@ defmodule Day07 do
 
           terms = terms1 ++ terms2
           value = sub(mul(n2, value1), mul(n1, value2))
-          eq = normalize({terms, value})
+          {_, terms, value} = normalize({{0, ""}, terms, value})
+          eq = {terms, value}
 
           eqs = Map.put(eqs, id1, eq)
 
