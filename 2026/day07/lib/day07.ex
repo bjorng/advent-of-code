@@ -1,5 +1,4 @@
 defmodule Day07 do
-  @debug false
   def part1(input) do
     instructions =
       parse(input)
@@ -67,17 +66,13 @@ defmodule Day07 do
       end)
       |> Map.new()
 
-    print_equations(equations)
-
     solutions = solve(equations)
 
     get_solution(solutions, "X")
   end
 
   def raw_solve(equations) do
-    print_equations(equations)
     solutions = solve(equations)
-    print_solutions(solutions)
     get_solution(solutions, "X")
   end
 
@@ -90,46 +85,20 @@ defmodule Day07 do
     {_eqs, _vars, solutions} =
       fixpoint(
         fn {eqs, vars, solutions} ->
-          print_info(eqs, vars, solutions)
 
           solve(eqs, vars, solutions)
         end,
         state
       )
 
-    IO.puts("# solutions before back substituting")
-    print_solutions(solutions)
-
-    solutions = fixpoint(&back_subst/1, solutions)
-
-    #    IO.puts("# solutions after back substituting")
-    #    print_solutions(solutions)
-
-    solutions
-  end
-
-  defp print_info(eqs, vars, solutions) do
-    if @debug do
-      IO.puts("# equations")
-      print_equations(eqs)
-
-      IO.puts("# variables")
-      print_vars(vars)
-
-      IO.puts("# solutions")
-      print_solutions(solutions)
-    end
+    fixpoint(&back_subst/1, solutions)
   end
 
   defp solve(eqs, vars, solutions) do
     {eqs, vars, solutions} =
       fixpoint(
         fn {eqs, vars, solutions} ->
-          IO.puts("## peeling units...")
           {eqs, vars, solutions} = peel_unit(eqs, vars, solutions)
-          print_info(eqs, vars, solutions)
-
-          IO.puts("## peeling leaves...")
 
           {eqs, vars, solutions} =
             fixpoint(
@@ -138,8 +107,6 @@ defmodule Day07 do
               end,
               {eqs, vars, solutions}
             )
-
-          print_info(eqs, vars, solutions)
 
           {eqs, vars, solutions}
         end,
@@ -190,7 +157,7 @@ defmodule Day07 do
       %{^var => {{n, ^var}, [], {x, y}}} ->
         {{1, var}, [], {div(x, n), div(y, n)}}
 
-      %{^var => {{n0, ^var}, terms, value} = rule} ->
+      %{^var => {{n0, ^var}, terms, value}} ->
 
         Enum.map(terms, fn {n, var} ->
           {n, do_get_solution(solutions, var)}
@@ -203,7 +170,7 @@ defmodule Day07 do
           Enum.reduce(
             rules,
             {[], value},
-            fn {n1, {{n2, var}, v_terms, v_value}}, {free, value} ->
+            fn {n1, {{n2, _}, v_terms, v_value}}, {free, value} ->
               blurf = div(n1 * product, n2)
               v_terms = Enum.map(v_terms, fn {n, v} -> {blurf * n, v} end)
               free = v_terms ++ free
@@ -222,10 +189,6 @@ defmodule Day07 do
         # Free variable
         {{1, var}, [{1, var}], {0, 0}}
     end
-  end
-
-  defp mul_rule({{n, var}, terms, value}, factor) do
-    {{n * factor, var}, Enum.map(terms, fn {n, v} -> {n * factor, v} end), mul(factor, value)}
   end
 
   defp normalize({{n0, var}, terms, {x, y} = value}) do
@@ -265,7 +228,7 @@ defmodule Day07 do
     if map_size(vars) == 0 do
       nil
     else
-      Enum.min_by(vars, fn {var, eq_ids} ->
+      Enum.min_by(vars, fn {_var, eq_ids} ->
         Enum.min_by(eq_ids, fn eq_id ->
           {terms, _} = Map.get(equations, eq_id)
           length(terms)
@@ -288,12 +251,11 @@ defmodule Day07 do
   defp peel_unit(eqs, vars, solutions) do
     state = {eqs, vars, solutions}
 
-    Enum.reduce(eqs, state, fn {eq_id, eq}, {eqs, vars, solutions} = state ->
+    Enum.reduce(eqs, state, fn {_, eq}, {eqs, _vars, solutions} = state ->
       case eq do
-        {[{_, var} = term], value} ->
+        {[{_, var}], _value} ->
           {subst, eqs} = subst_pivot(eqs, var, eq)
           solutions = Map.put(solutions, var, subst)
-          # vars = Map.delete(vars, var)
           vars = init_vars(eqs)
 
           {eqs, vars, solutions}
@@ -365,7 +327,7 @@ defmodule Day07 do
       case eq_ids do
         [eq_id] ->
           if is_map_key(eqs, eq_id) do
-            {eqs, vars, solutions} = peel_leaf(var, eq_id, state)
+            {eqs, _vars, solutions} = peel_leaf(var, eq_id, state)
             vars = init_vars(eqs)
             {eqs, vars, solutions}
             {:halt, state}
@@ -375,7 +337,6 @@ defmodule Day07 do
 
         [id1, id2] ->
           {eqs, vars, solutions} = sub_equations(eqs, vars, solutions, var, id1, id2)
-          print_info(eqs, vars, solutions)
           {:cont, {eqs, vars, solutions}}
 
         [_ | _] ->
@@ -388,7 +349,7 @@ defmodule Day07 do
 
   defp sub_equations(eqs, vars, solutions, var, id1, id2) do
     case eqs do
-      %{^id1 => {terms1, value1} = eq1, ^id2 => {terms2, value2} = eq2} ->
+      %{^id1 => {terms1, value1}, ^id2 => {terms2, value2}} ->
         gv = &elem(&1, 1)
 
         set1 = MapSet.new(Enum.map(terms1, gv))
@@ -399,7 +360,7 @@ defmodule Day07 do
         if MapSet.size(union) - MapSet.size(intersection) > 2 do
           {eqs, vars, solutions}
         else
-          IO.puts("## subtracting equations: (#{id1}) - (#{id2})")
+          # Subtract equations
 
           {n1, _} = List.keyfind(terms1, var, 1)
           {n2, _} = List.keyfind(terms2, var, 1)
@@ -429,10 +390,9 @@ defmodule Day07 do
     end
   end
 
-  defp peel_leaf(var, eq_id, {eqs, vars, solutions}) when is_integer(eq_id) do
+  defp peel_leaf(var, eq_id, {eqs, _vars, solutions}) when is_integer(eq_id) do
     {terms, value} = Map.get(eqs, eq_id)
     {n, ^var} = List.keyfind(terms, var, 1)
-    term_vars = Enum.map(terms, &elem(&1, 1))
     terms = List.keydelete(terms, var, 1)
 
     solution =
@@ -450,7 +410,7 @@ defmodule Day07 do
     {eqs, vars, solutions}
   end
 
-  defp print_vars(vars) do
+  def print_vars(vars) do
     vars
     |> Enum.sort()
     |> Enum.map(fn {var, eq_ids} ->
@@ -465,7 +425,7 @@ defmodule Day07 do
     |> IO.puts()
   end
 
-  defp print_equations(equations) do
+  def print_equations(equations) do
     equations
     |> Enum.map(fn {index, {list, {x, y}}} ->
       [
