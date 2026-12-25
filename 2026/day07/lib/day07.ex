@@ -57,24 +57,20 @@ defmodule Day07 do
     equations =
       make_equations(input)
       |> tap(&check_equations/1)
-#      |> relevant_equations(root)
       |> Enum.with_index()
       |> Enum.map(fn {eq, index} ->
         {index, eq}
       end)
       |> Map.new()
 
-    solutions = solve(equations)
-
-    get_solution(solutions, "X")
+      solve(equations, "X")
   end
 
   def raw_solve(equations) do
-    solutions = solve(equations)
-    get_solution(solutions, "X")
+    solve(equations, "X")
   end
 
-  defp solve(equations) do
+  defp solve(equations, root) do
     vars = init_vars(equations)
 
     solutions = %{}
@@ -89,7 +85,9 @@ defmodule Day07 do
         state
       )
 
-    fixpoint(&back_subst/1, solutions)
+    solutions = fixpoint(&back_subst/1, solutions)
+
+    get_solution(solutions, root)
   end
 
   defp solve(eqs, vars, solutions) do
