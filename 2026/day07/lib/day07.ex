@@ -54,12 +54,10 @@ defmodule Day07 do
       |> parse()
       |> Enum.sort()
 
-    root = "X"
-
     equations =
       make_equations(input)
       |> tap(&check_equations/1)
-      |> relevant_equations(root)
+#      |> relevant_equations(root)
       |> Enum.with_index()
       |> Enum.map(fn {eq, index} ->
         {index, eq}
@@ -410,69 +408,6 @@ defmodule Day07 do
     {eqs, vars, solutions}
   end
 
-  def print_vars(vars) do
-    vars
-    |> Enum.sort()
-    |> Enum.map(fn {var, eq_ids} ->
-      [
-        var,
-        ": ",
-        Enum.map(eq_ids, &Integer.to_string(&1))
-        |> Enum.join(", "),
-        "\n"
-      ]
-    end)
-    |> IO.puts()
-  end
-
-  def print_equations(equations) do
-    equations
-    |> Enum.map(fn {index, {list, {x, y}}} ->
-      [
-        "#{index}: ",
-        list
-        |> Enum.flat_map(fn {n, var} ->
-          case n do
-            0 -> []
-            1 -> [var]
-            -1 -> ["-#{var}"]
-            _ -> ["#{n}*#{var}"]
-          end
-        end)
-        |> Enum.join(" + ")
-        |> then(&[&1, " = (#{x}, #{y})\n"])
-      ]
-    end)
-    |> IO.puts()
-  end
-
-  def print_solutions(solutions) do
-    solutions
-    |> Enum.map(fn {var, {{n, var}, terms, {x, y}}} ->
-      [
-        case n do
-          0 -> []
-          1 -> [var]
-          -1 -> ["-#{var}"]
-          _ -> ["#{n}*#{var}"]
-        end,
-        " = ",
-        terms
-        |> Enum.flat_map(fn {n, var} ->
-          case n do
-            0 -> []
-            1 -> [var]
-            -1 -> ["-#{var}"]
-            _ -> ["#{n}*#{var}"]
-          end
-        end)
-        |> then(&(&1 ++ ["(#{x}, #{y})\n"]))
-        |> Enum.join(" + ")
-      ]
-    end)
-    |> IO.puts()
-  end
-
   defp check_equations(es) do
     es
     |> Enum.group_by(&elem(&1, 0))
@@ -565,56 +500,6 @@ defmodule Day07 do
     |> Enum.dedup()
   end
 
-  defp relevant_equations(input, var) do
-    {result, _} = do_relevant_equations(input, var, MapSet.new(), [])
-
-    result
-    |> Enum.sort()
-    |> Enum.dedup()
-  end
-
-  defp do_relevant_equations(input, next, seen, result) do
-    if MapSet.member?(seen, next) do
-      {result, seen}
-    else
-      seen = MapSet.put(seen, next)
-
-      Enum.filter(input, fn e ->
-        Enum.any?(get_vars(e), &(&1 == next))
-      end)
-      |> then(fn new ->
-        result = new ++ result
-
-        new
-        |> Enum.flat_map(fn {list, _} ->
-          Enum.map(list, &elem(&1, 1))
-        end)
-        |> Enum.uniq()
-        |> Enum.reduce({result, seen}, fn var, {result, seen} ->
-          do_relevant_equations(input, var, seen, result)
-        end)
-      end)
-    end
-  end
-
-  defp get_vars(name) when is_binary(name), do: [name]
-  defp get_vars(tag) when is_atom(tag), do: []
-  defp get_vars(int) when is_integer(int), do: []
-
-  defp get_vars({v, e}) do
-    get_vars(v) ++ get_vars(e)
-  end
-
-  defp get_vars({a, b, c}) do
-    get_vars(a) ++ get_vars(b) ++ get_vars(c)
-  end
-
-  defp get_vars([head | tail]) do
-    get_vars(head) ++ get_vars(tail)
-  end
-
-  defp get_vars([]), do: []
-
   defp fixpoint(f, input) do
     case f.(input) do
       ^input -> input
@@ -649,5 +534,70 @@ defmodule Day07 do
     |> Enum.map(&String.to_integer/1)
     |> List.to_tuple()
     |> then(&{:const, &1})
+  end
+
+  ## Functions for debugging.
+
+  def print_vars(vars) do
+    vars
+    |> Enum.sort()
+    |> Enum.map(fn {var, eq_ids} ->
+      [
+        var,
+        ": ",
+        Enum.map(eq_ids, &Integer.to_string(&1))
+        |> Enum.join(", "),
+        "\n"
+      ]
+    end)
+    |> IO.puts()
+  end
+
+  def print_equations(equations) do
+    equations
+    |> Enum.map(fn {index, {list, {x, y}}} ->
+      [
+        "#{index}: ",
+        list
+        |> Enum.flat_map(fn {n, var} ->
+          case n do
+            0 -> []
+            1 -> [var]
+            -1 -> ["-#{var}"]
+            _ -> ["#{n}*#{var}"]
+          end
+        end)
+        |> Enum.join(" + ")
+        |> then(&[&1, " = (#{x}, #{y})\n"])
+      ]
+    end)
+    |> IO.puts()
+  end
+
+  def print_solutions(solutions) do
+    solutions
+    |> Enum.map(fn {var, {{n, var}, terms, {x, y}}} ->
+      [
+        case n do
+          0 -> []
+          1 -> [var]
+          -1 -> ["-#{var}"]
+          _ -> ["#{n}*#{var}"]
+        end,
+        " = ",
+        terms
+        |> Enum.flat_map(fn {n, var} ->
+          case n do
+            0 -> []
+            1 -> [var]
+            -1 -> ["-#{var}"]
+            _ -> ["#{n}*#{var}"]
+          end
+        end)
+        |> then(&(&1 ++ ["(#{x}, #{y})\n"]))
+        |> Enum.join(" + ")
+      ]
+    end)
+    |> IO.puts()
   end
 end
