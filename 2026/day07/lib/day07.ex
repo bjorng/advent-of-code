@@ -215,14 +215,16 @@ defmodule Day07 do
             {[], value},
             fn {n1, {{n2, var}, v_terms, v_value}}, {free, value} ->
               IO.inspect({{n2, var}, v_terms, v_value}, label: :yyy)
-              v_terms = Enum.map(v_terms, fn {n, v} -> {n1 * n, v} end)
+              blurf = div(n1 * product, n2)
+              v_terms = Enum.map(v_terms, fn {n, v} -> {blurf * n, v} end)
               free = v_terms ++ free
-              value = add(value, mul(n1, v_value))
+              value = add(value, mul(blurf, v_value))
               {free, value}
             end
           )
         end)
         |> then(fn {free, value} ->
+          IO.inspect {free, value}, label: :fixed
           {free, _} = normalize({free, {0, 0}})
 
           case free do
