@@ -175,8 +175,6 @@ defmodule Day07 do
   end
 
   defp back_subst(solutions) do
-    IO.inspect(solutions, label: :solutions)
-
     Enum.map(solutions, fn {var, _} ->
       {var, do_get_solution(solutions, var)}
     end)
@@ -184,17 +182,14 @@ defmodule Day07 do
   end
 
   defp do_get_solution(solutions, var) do
-    # IO.inspect(var, label: :top_var)
-
     case solutions do
       %{^var => {{n, ^var}, [], {x, y}}} ->
         {{1, var}, [], {div(x, n), div(y, n)}}
 
-      %{^var => {{n, ^var}, terms, value}} ->
-        Enum.reduce(terms, {[], value}, fn {n, var}, {free, value} ->
-          {{n1, ^var}, v_terms, v_value} = do_get_solution(solutions, var)
-          IO.inspect(n, label: :n)
-          v_terms = Enum.map(v_terms, fn {n2, v} -> {n2 * n, v} end)
+      %{^var => {{n0, ^var}, terms, value}} ->
+        Enum.reduce(terms, {[], value}, fn {n1, var}, {free, value} ->
+          {{n2, ^var}, v_terms, v_value} = do_get_solution(solutions, var)
+          v_terms = Enum.map(v_terms, fn {n, v} -> {n1 * n, v} end)
           free = v_terms ++ free
           value = add(value, mul(n1, v_value))
           {free, value}
@@ -217,12 +212,11 @@ defmodule Day07 do
           case free do
             [] ->
               {x, y} = value
-              {{1, var}, [], {div(x, n), div(y, n)}}
+              {{1, var}, [], {div(x, n0), div(y, n0)}}
 
             [_ | _] ->
-              {{n, var}, free, value}
+              {{n0, var}, free, value}
           end
-          |> IO.inspect(label: :result)
         end)
 
       %{} ->
@@ -360,13 +354,11 @@ defmodule Day07 do
           end
 
         [id1, id2] ->
-          IO.inspect({id1, id2}, label: :blurf)
           {eqs, vars, solutions} = sub_equations(eqs, vars, solutions, var, id1, id2)
           print_info(eqs, vars, solutions)
           {:cont, {eqs, vars, solutions}}
 
         [_ | _] ->
-          IO.inspect(eq_ids, label: :eq_ids)
           vars = init_vars(eqs)
           state = {eqs, vars, solutions}
           {:halt, state}
