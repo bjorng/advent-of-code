@@ -231,9 +231,12 @@ defmodule Day07 do
     end)
     |> then(fn terms ->
       gcd = Integer.gcd(x, y)
-      gcd = Enum.reduce(terms, gcd, fn {n, _}, gcd ->
-        Integer.gcd(gcd, n)
-      end)
+
+      gcd =
+        Enum.reduce(terms, gcd, fn {n, _}, gcd ->
+          Integer.gcd(gcd, n)
+        end)
+
       if gcd == 0 do
         {terms, value}
       else
@@ -321,31 +324,15 @@ defmodule Day07 do
 
               subst_value = mul(n, subst_value)
 
-              terms =
-                terms
-                |> Enum.sort_by(&elem(&1, 1))
-                |> Enum.chunk_by(&elem(&1, 1))
-                |> Enum.flat_map(fn [{_, var} | _] = chunk ->
-                  case Enum.sum_by(chunk, &elem(&1, 0)) do
-                    0 ->
-                      []
+              value = mul(subst_n, value)
+              value = sub(value, subst_value)
 
-                    n ->
-                      [{n, var}]
-                  end
-                end)
-
-              case terms do
-                [] ->
-                  value = mul(subst_n, value)
-                  value = sub(value, subst_value)
+              case normalize({terms, value}) do
+                {[], value} ->
                   {0, 0} = value
                   Map.delete(eqs, eq_id)
 
-                _ ->
-                  value = mul(subst_n, value)
-                  value = sub(value, subst_value)
-
+                {terms, value} ->
                   Map.put(eqs, eq_id, {terms, value})
               end
           end
