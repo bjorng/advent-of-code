@@ -155,10 +155,10 @@ defmodule Day07 do
             rules,
             {[], value},
             fn {n1, {{n2, _}, v_terms, v_value}}, {free, value} ->
-              blurf = div(n1 * product, n2)
-              v_terms = Enum.map(v_terms, fn {n, v} -> {blurf * n, v} end)
+              factor = div(n1 * product, n2)
+              v_terms = Enum.map(v_terms, fn {n, v} -> {factor * n, v} end)
               free = v_terms ++ free
-              value = add(value, mul(blurf, v_value))
+              value = add(value, mul(factor, v_value))
               {free, value}
             end
           )
