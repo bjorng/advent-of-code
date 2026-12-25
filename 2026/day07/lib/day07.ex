@@ -1,4 +1,5 @@
 defmodule Day07 do
+  @debug false
   def part1(input) do
     instructions =
       parse(input)
@@ -69,6 +70,13 @@ defmodule Day07 do
       make_equations(input)
       |> tap(&check_equations/1)
       |> relevant_equations(root)
+      |> Enum.with_index()
+      |> Enum.map(fn {eq, index} ->
+        {index, eq}
+      end)
+      |> Map.new()
+
+    print_equations(equations)
 
     solutions = solve(equations)
 
@@ -76,13 +84,6 @@ defmodule Day07 do
   end
 
   defp solve(equations) do
-    equations =
-      Enum.with_index(equations)
-      |> Enum.map(fn {eq, index} ->
-        {index, eq}
-      end)
-      |> Map.new()
-
     vars = init_vars(equations)
 
     solutions = %{}
@@ -107,14 +108,16 @@ defmodule Day07 do
   end
 
   defp print_info(eqs, vars, solutions) do
-    IO.puts("# equations")
-    print_equations(eqs)
+    if @debug do
+      IO.puts("# equations")
+      print_equations(eqs)
 
-    IO.puts("# variables")
-    print_vars(vars)
+      IO.puts("# variables")
+      print_vars(vars)
 
-    IO.puts("# solutions")
-    print_solutions(solutions)
+      IO.puts("# solutions")
+      print_solutions(solutions)
+    end
   end
 
   defp solve(eqs, vars, solutions) do
@@ -377,15 +380,9 @@ defmodule Day07 do
         union = MapSet.union(set1, set2)
 
         if MapSet.size(union) - MapSet.size(intersection) > 2 do
-          IO.inspect(set1, label: :set1)
-          IO.inspect(set2, label: :set2)
           {eqs, vars, solutions}
         else
           IO.puts("## subtracting equations: (#{id1}) - (#{id2})")
-
-          IO.inspect(var, label: :var)
-          IO.inspect(eq1, label: :eq1)
-          IO.inspect(eq2, label: :eq2)
 
           {n1, _} = List.keyfind(terms1, var, 1)
           {n2, _} = List.keyfind(terms2, var, 1)
