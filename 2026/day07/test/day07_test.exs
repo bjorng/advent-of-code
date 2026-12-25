@@ -11,6 +11,7 @@ defmodule Day07Test do
   end
 
   test "part 2 with example" do
+    assert false
     assert Day07.part2(example3()) == {0, 0}
     assert Day07.part2(example5()) == {-5, -5}
     assert Day07.part2(example2()) == {7, 1}
@@ -18,6 +19,25 @@ defmodule Day07Test do
     assert Day07.part2(example6()) == {3, 2}
     assert Day07.part2(example7()) == nil
     assert Day07.part2(example8()) == {3, 2}
+  end
+
+  test "raw equations" do
+    equations0 = %{
+      0 => {[{1, "A"}, {-2, "M"}], {0, 0}},
+      1 => {[{1, "A"}, {-2, "N"}], {-2, -4}},
+      3 => {[{1, "N"}, {-1, "M"}, {-1, "X"}], {0, 0}}
+    }
+
+    assert Day07.raw_solve(equations0) == {1, 2}
+
+    equations = %{
+      0 => {[{1, "A"}, {1, "B"}, {-2, "M"}], {0, 0}},
+      1 => {[{1, "A"}, {1, "B"}, {-2, "N"}], {-4, 6}},
+      2 => {[{1, "M"}, {-1, "N"}], {-2, 3}},
+      3 => {[{1, "N"}, {-1, "M"}, {-1, "X"}], {-3, -4}}
+    }
+
+    assert Day07.raw_solve(equations) == {5, 7}
   end
 
   test "part 2 with my input data" do

@@ -83,6 +83,13 @@ defmodule Day07 do
     get_solution(solutions, "X")
   end
 
+  def raw_solve(equations) do
+    print_equations(equations)
+    solutions = solve(equations)
+    print_solutions(solutions)
+    get_solution(solutions, "X")
+  end
+
   defp solve(equations) do
     vars = init_vars(equations)
 
@@ -99,10 +106,13 @@ defmodule Day07 do
         state
       )
 
+    IO.puts("# solutions before back substituting")
+    print_solutions(solutions)
+
     solutions = fixpoint(&back_subst/1, solutions)
 
-    IO.puts("# solutions after back substituting")
-    print_solutions(solutions)
+    #    IO.puts("# solutions after back substituting")
+    #    print_solutions(solutions)
 
     solutions
   end
@@ -189,9 +199,15 @@ defmodule Day07 do
       %{^var => {{n, ^var}, [], {x, y}}} ->
         {{1, var}, [], {div(x, n), div(y, n)}}
 
-      %{^var => {{n0, ^var}, terms, value}} ->
+      %{^var => {{n0, ^var}, terms, value} = xxx} ->
         Enum.reduce(terms, {[], value}, fn {n1, var}, {free, value} ->
           {{n2, ^var}, v_terms, v_value} = do_get_solution(solutions, var)
+
+          if n2 != 1 do
+            IO.inspect(xxx, label: :xxx)
+            IO.inspect({{n2, var}, v_terms, v_value}, label: :yyy)
+          end
+
           v_terms = Enum.map(v_terms, fn {n, v} -> {n1 * n, v} end)
           free = v_terms ++ free
           value = add(value, mul(n1, v_value))
