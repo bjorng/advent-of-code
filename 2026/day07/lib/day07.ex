@@ -406,22 +406,9 @@ defmodule Day07 do
           terms1 = Enum.map(terms1, fn {m, v} -> {m * n2, v} end)
           terms2 = Enum.map(terms2, fn {m, v} -> {m * -n1, v} end)
 
-          terms =
-            (terms1 ++ terms2)
-            |> Enum.sort_by(&elem(&1, 1))
-            |> Enum.chunk_by(&elem(&1, 1))
-            |> Enum.flat_map(fn [{_, var} | _] = chunk ->
-              case Enum.sum_by(chunk, &elem(&1, 0)) do
-                0 ->
-                  []
-
-                n ->
-                  [{n, var}]
-              end
-            end)
-
+          terms = terms1 ++ terms2
           value = sub(mul(n2, value1), mul(n1, value2))
-          eq = {terms, value}
+          eq = normalize({terms, value})
 
           eqs = Map.put(eqs, id1, eq)
 
