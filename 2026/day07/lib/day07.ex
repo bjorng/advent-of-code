@@ -198,19 +198,7 @@ defmodule Day07 do
           {free, value}
         end)
         |> then(fn {free, value} ->
-          free =
-            free
-            |> Enum.sort_by(&elem(&1, 1))
-            |> Enum.chunk_by(&elem(&1, 1))
-            |> Enum.flat_map(fn [{_, var} | _] = chunk ->
-              case Enum.sum_by(chunk, &elem(&1, 0)) do
-                0 ->
-                  []
-
-                n ->
-                  [{n, var}]
-              end
-            end)
+          {free, _} = normalize({free, {0, 0}})
 
           case free do
             [] ->
@@ -228,7 +216,7 @@ defmodule Day07 do
     end
   end
 
-  defp normalize({terms, {x, y}}) do
+  defp normalize({terms, {x, y} = value}) do
     terms
     |> Enum.sort_by(&elem(&1, 1))
     |> Enum.chunk_by(&elem(&1, 1))
@@ -241,13 +229,19 @@ defmodule Day07 do
           [{n, var}]
       end
     end)
-    gcd = Integer.gcd(x, y)
-    gcd = Enum.reduce(terms, gcd, fn {n, _}, gcd ->
-      Integer.gcd(gcd, n)
+    |> then(fn terms ->
+      gcd = Integer.gcd(x, y)
+      gcd = Enum.reduce(terms, gcd, fn {n, _}, gcd ->
+        Integer.gcd(gcd, n)
+      end)
+      if gcd == 0 do
+        {terms, value}
+      else
+        terms = Enum.map(terms, fn {n, v} -> {div(n, gcd), v} end)
+        value = {div(x, gcd), div(y, gcd)}
+        {terms, value}
+      end
     end)
-    terms = Enum.map(terms, fn {n, v} -> {div(n, gcd), v} end)
-    value = {div(x, gcd), div(y, gcd)}
-    {terms, value}
   end
 
   defp choose_pivot(vars, equations) do
