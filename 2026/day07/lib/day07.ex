@@ -194,13 +194,8 @@ defmodule Day07 do
           {{n1, ^var}, v_terms, v_value} = do_get_solution(solutions, var)
           v_terms = Enum.map(v_terms, fn {n2, v} -> {n2 * n, v} end)
           free = v_terms ++ free
-
-          if v_value == :free do
-            {free, value}
-          else
-            value = add(value, mul(n1, v_value))
-            {free, value}
-          end
+          value = add(value, mul(n1, v_value))
+          {free, value}
         end)
         |> then(fn {free, value} ->
           free =
