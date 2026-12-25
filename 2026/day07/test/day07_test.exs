@@ -16,6 +16,8 @@ defmodule Day07Test do
     assert Day07.part2(example2()) == {7, 1}
     assert Day07.part2(example4()) == {0, 0}
     assert Day07.part2(example6()) == {3, 2}
+    assert Day07.part2(example7()) == nil
+    assert Day07.part2(example8()) == {3, 2}
   end
 
   test "part 2 with my input data" do
@@ -92,6 +94,26 @@ defmodule Day07Test do
     N is 2,6 from Q
     Q is at 4,1
     M is 3,5 from X
+    """
+    |> String.split("\n", trim: true)
+  end
+
+  defp example7() do
+    """
+    A is -12,-14 from B
+    X is 0,0 from A
+    """
+    |> String.split("\n", trim: true)
+  end
+
+  defp example8() do
+    """
+    M is between A and B
+    N is between A and B
+    N is 2,6 from Q
+    Q is at 4,1
+    M is 3,5 from X
+    A is 2,0 from B
     """
     |> String.split("\n", trim: true)
   end
