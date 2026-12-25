@@ -63,7 +63,7 @@ defmodule Day07 do
       end)
       |> Map.new()
 
-      solve(equations, "X")
+    solve(equations, "X")
   end
 
   def raw_solve(equations) do
@@ -79,7 +79,6 @@ defmodule Day07 do
     {_eqs, _vars, solutions} =
       fixpoint(
         fn {eqs, vars, solutions} ->
-
           solve(eqs, vars, solutions)
         end,
         state
@@ -95,16 +94,7 @@ defmodule Day07 do
       fixpoint(
         fn {eqs, vars, solutions} ->
           {eqs, vars, solutions} = peel_unit(eqs, vars, solutions)
-
-          {eqs, vars, solutions} =
-            fixpoint(
-              fn {eqs, vars, solutions} ->
-                peel_leaves(eqs, vars, solutions)
-              end,
-              {eqs, vars, solutions}
-            )
-
-          {eqs, vars, solutions}
+          peel_leaves(eqs, vars, solutions)
         end,
         {eqs, vars, solutions}
       )
@@ -131,6 +121,13 @@ defmodule Day07 do
     |> Map.new()
   end
 
+  defp back_subst(solutions) do
+    Enum.map(solutions, fn {var, _} ->
+      {var, do_get_solution(solutions, var)}
+    end)
+    |> Map.new()
+  end
+
   defp get_solution(solutions, var) do
     case do_get_solution(solutions, var) do
       {{1, ^var}, [], value} ->
@@ -141,25 +138,16 @@ defmodule Day07 do
     end
   end
 
-  defp back_subst(solutions) do
-    Enum.map(solutions, fn {var, _} ->
-      {var, do_get_solution(solutions, var)}
-    end)
-    |> Map.new()
-  end
-
   defp do_get_solution(solutions, var) do
     case solutions do
       %{^var => {{n, ^var}, [], {x, y}}} ->
         {{1, var}, [], {div(x, n), div(y, n)}}
 
       %{^var => {{n0, ^var}, terms, value}} ->
-
         Enum.map(terms, fn {n, var} ->
           {n, do_get_solution(solutions, var)}
         end)
         |> then(fn rules ->
-
           product =
             Enum.product_by(rules, fn {_, {{n, _}, _, _}} -> n end)
 
@@ -175,7 +163,6 @@ defmodule Day07 do
             end
           )
           |> then(fn {free, value} ->
-
             {{n0 * product, var}, free, value}
             |> normalize
           end)
@@ -343,6 +330,26 @@ defmodule Day07 do
     end)
   end
 
+  defp peel_leaf(var, eq_id, {eqs, _vars, solutions}) when is_integer(eq_id) do
+    {terms, value} = Map.get(eqs, eq_id)
+    {n, ^var} = List.keyfind(terms, var, 1)
+    terms = List.keydelete(terms, var, 1)
+
+    solution =
+      if n < 0 do
+        {{-n, var}, terms, neg(value)}
+      else
+        terms = Enum.map(terms, fn {n, v} -> {-n, v} end)
+        {{n, var}, terms, value}
+      end
+
+    solutions = Map.put(solutions, var, solution)
+    eqs = Map.delete(eqs, eq_id)
+    vars = init_vars(eqs)
+
+    {eqs, vars, solutions}
+  end
+
   defp sub_equations(eqs, vars, solutions, var, id1, id2) do
     case eqs do
       %{^id1 => {terms1, value1}, ^id2 => {terms2, value2}} ->
@@ -356,7 +363,7 @@ defmodule Day07 do
         if MapSet.size(union) - MapSet.size(intersection) > 2 do
           {eqs, vars, solutions}
         else
-          # Subtract equations
+          # Most of the variables are common - subtract the equations
 
           {n1, _} = List.keyfind(terms1, var, 1)
           {n2, _} = List.keyfind(terms2, var, 1)
@@ -384,26 +391,6 @@ defmodule Day07 do
       %{} ->
         {eqs, vars, solutions}
     end
-  end
-
-  defp peel_leaf(var, eq_id, {eqs, _vars, solutions}) when is_integer(eq_id) do
-    {terms, value} = Map.get(eqs, eq_id)
-    {n, ^var} = List.keyfind(terms, var, 1)
-    terms = List.keydelete(terms, var, 1)
-
-    solution =
-      if n < 0 do
-        {{-n, var}, terms, neg(value)}
-      else
-        terms = Enum.map(terms, fn {n, v} -> {-n, v} end)
-        {{n, var}, terms, value}
-      end
-
-    solutions = Map.put(solutions, var, solution)
-    eqs = Map.delete(eqs, eq_id)
-    vars = init_vars(eqs)
-
-    {eqs, vars, solutions}
   end
 
   defp check_equations(es) do
