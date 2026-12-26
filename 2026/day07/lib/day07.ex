@@ -150,16 +150,15 @@ defmodule Day07 do
           Enum.reduce(
             rules,
             {[], value},
-            fn {n1, {{n2, _}, v_terms, v_value}}, {free, value} ->
+            fn {n1, {{n2, _}, v_terms, v_value}}, {terms, value} ->
               factor = div(n1 * product, n2)
-              v_terms = Enum.map(v_terms, fn {n, v} -> {factor * n, v} end)
-              free = v_terms ++ free
+              terms = mul_terms(v_terms, factor) ++ terms
               value = add(value, mul(factor, v_value))
-              {free, value}
+              {terms, value}
             end
           )
-          |> then(fn {free, value} ->
-            {{n0 * product, var}, free, value}
+          |> then(fn {terms, value} ->
+            {{n0 * product, var}, terms, value}
             |> normalize
           end)
         end)
