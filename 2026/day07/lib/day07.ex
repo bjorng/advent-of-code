@@ -315,9 +315,9 @@ defmodule Day07 do
       case eq_ids do
         [eq_id] ->
           if is_map_key(eqs, eq_id) do
-            {eqs, _vars, solutions} = peel_leaf(var, eq_id, state)
+            {eqs, solutions} = peel_leaf(var, eq_id, eqs, solutions)
             vars = init_vars(eqs)
-            {eqs, vars, solutions}
+            state = {eqs, vars, solutions}
             {:halt, state}
           else
             {:cont, state}
@@ -335,10 +335,9 @@ defmodule Day07 do
     end)
   end
 
-  defp peel_leaf(var, eq_id, {eqs, _vars, solutions}) when is_integer(eq_id) do
-    {terms, value} = Map.get(eqs, eq_id)
-    {n, ^var} = List.keyfind(terms, var, 1)
-    terms = List.keydelete(terms, var, 1)
+  defp peel_leaf(var, eq_id, eqs, solutions) when is_integer(eq_id) do
+    {terms, value} = Map.fetch!(eqs, eq_id)
+    {{n, ^var}, terms} = List.keytake(terms, var, 1)
 
     solution =
       if n < 0 do
@@ -350,9 +349,8 @@ defmodule Day07 do
 
     solutions = Map.put(solutions, var, solution)
     eqs = Map.delete(eqs, eq_id)
-    vars = init_vars(eqs)
 
-    {eqs, vars, solutions}
+    {eqs, solutions}
   end
 
   defp sub_equations(eqs, vars, solutions, var, id1, id2) do
@@ -385,7 +383,8 @@ defmodule Day07 do
 
           case terms2 do
             [_, _] ->
-              peel_leaf(var, id2, {eqs, vars, solutions})
+              {eqs, solutions} = peel_leaf(var, id2, eqs, solutions)
+              {eqs, init_vars(eqs), solutions}
 
             _ ->
               vars = init_vars(eqs)
