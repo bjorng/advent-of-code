@@ -272,22 +272,13 @@ defmodule Day07 do
         nil ->
           eqs
 
-        {{_, ^var}, []} ->
-          Map.delete(eqs, eq_id)
-
         {{n, ^var}, terms} ->
-          subst_terms = for {n1, var} <- subst_terms, do: {n * n1, var}
-          terms = for {n1, var} <- terms, do: {subst_n * n1, var}
-          terms = subst_terms ++ terms
-
-          subst_value = mul(n, subst_value)
-
-          value = mul(subst_n, value)
-          value = sub(value, subst_value)
+          terms = mul_terms(subst_terms, n) ++ mul_terms(terms, subst_n)
+          value = sub(mul(subst_n, value), mul(n, subst_value))
 
           case normalize({terms, value}) do
             {[], value} ->
-              {0, 0} = value
+              {0, 0} = value    # Assertion
               Map.delete(eqs, eq_id)
 
             {terms, value} ->
@@ -381,7 +372,7 @@ defmodule Day07 do
   end
 
   defp mul_terms(terms, n) do
-    Enum.map(terms, fn {m, v} -> {m * n, v} end)
+    for {m, v} <- terms, do: {m * n, v}
   end
 
   defp check_equations(es) do
