@@ -361,13 +361,9 @@ defmodule Day07 do
           {n1, _} = List.keyfind(terms1, var, 1)
           {n2, _} = List.keyfind(terms2, var, 1)
 
-          terms1 = Enum.map(terms1, fn {m, v} -> {m * n2, v} end)
-          terms2 = Enum.map(terms2, fn {m, v} -> {m * -n1, v} end)
-
-          terms = terms1 ++ terms2
+          terms = mul_terms(terms1, n2) ++ mul_terms(terms2, -n1)
           value = sub(mul(n2, value1), mul(n1, value2))
-          {terms, value} = normalize({terms, value})
-          eq = {terms, value}
+          eq = normalize({terms, value})
 
           eqs = Map.put(eqs, id1, eq)
 
@@ -384,6 +380,10 @@ defmodule Day07 do
       %{} ->
         {eqs, solutions}
     end
+  end
+
+  defp mul_terms(terms, n) do
+    Enum.map(terms, fn {m, v} -> {m * n, v} end)
   end
 
   defp check_equations(es) do
