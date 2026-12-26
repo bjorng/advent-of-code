@@ -174,6 +174,11 @@ defmodule Day07 do
     end
   end
 
+  defp normalize({terms, value}) do
+    {{0, ""}, terms, value} = normalize({{0, ""}, terms, value})
+    {terms, value}
+  end
+
   defp normalize({{n0, var}, terms, {x, y} = value}) do
     terms
     |> Enum.sort_by(&elem(&1, 1))
@@ -286,12 +291,12 @@ defmodule Day07 do
               value = mul(subst_n, value)
               value = sub(value, subst_value)
 
-              case normalize({{0, ""}, terms, value}) do
-                {_, [], value} ->
+              case normalize({terms, value}) do
+                {[], value} ->
                   {0, 0} = value
                   Map.delete(eqs, eq_id)
 
-                {_, terms, value} ->
+                {terms, value} ->
                   Map.put(eqs, eq_id, {terms, value})
               end
           end
@@ -373,7 +378,7 @@ defmodule Day07 do
 
           terms = terms1 ++ terms2
           value = sub(mul(n2, value1), mul(n1, value2))
-          {_, terms, value} = normalize({{0, ""}, terms, value})
+          {terms, value} = normalize({terms, value})
           eq = {terms, value}
 
           eqs = Map.put(eqs, id1, eq)
