@@ -317,7 +317,7 @@ defmodule Day07 do
           end
 
         [id1, id2] ->
-          {eqs, _vars, solutions} = sub_equations(eqs, vars, solutions, var, id1, id2)
+          {eqs, solutions} = sub_equations(eqs, solutions, var, id1, id2)
           {:cont, {eqs, solutions}}
 
         [_ | _] ->
@@ -344,7 +344,7 @@ defmodule Day07 do
     {eqs, solutions}
   end
 
-  defp sub_equations(eqs, vars, solutions, var, id1, id2) do
+  defp sub_equations(eqs, solutions, var, id1, id2) do
     case eqs do
       %{^id1 => {terms1, value1}, ^id2 => {terms2, value2}} ->
         gv = &elem(&1, 1)
@@ -355,7 +355,7 @@ defmodule Day07 do
         union = MapSet.union(set1, set2)
 
         if MapSet.size(union) - MapSet.size(intersection) > 2 do
-          {eqs, vars, solutions}
+          {eqs, solutions}
         else
           # Most of the variables are common - subtract the equations
 
@@ -375,16 +375,15 @@ defmodule Day07 do
           case terms2 do
             [_, _] ->
               {eqs, solutions} = peel_leaf(var, id2, eqs, solutions)
-              {eqs, init_vars(eqs), solutions}
+              {eqs, solutions}
 
             _ ->
-              vars = init_vars(eqs)
-              {eqs, vars, solutions}
+              {eqs, solutions}
           end
         end
 
       %{} ->
-        {eqs, vars, solutions}
+        {eqs, solutions}
     end
   end
 
