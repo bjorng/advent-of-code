@@ -333,7 +333,7 @@ defmodule Day07 do
       if n < 0 do
         {{-n, var}, terms, neg(value)}
       else
-        terms = Enum.map(terms, fn {n, v} -> {-n, v} end)
+        terms = mul_terms(terms, -1)
         {{n, var}, terms, value}
       end
 
@@ -346,10 +346,8 @@ defmodule Day07 do
   defp sub_equations(eqs, solutions, var, id1, id2) do
     case eqs do
       %{^id1 => {terms1, value1}, ^id2 => {terms2, value2}} ->
-        gv = &elem(&1, 1)
-
-        set1 = MapSet.new(Enum.map(terms1, gv))
-        set2 = MapSet.new(Enum.map(terms2, gv))
+        set1 = MapSet.new(get_vars(terms1))
+        set2 = MapSet.new(get_vars(terms2))
         intersection = MapSet.intersection(set1, set2)
         union = MapSet.union(set1, set2)
 
@@ -369,8 +367,7 @@ defmodule Day07 do
 
           case terms2 do
             [_, _] ->
-              {eqs, solutions} = peel_leaf(var, id2, eqs, solutions)
-              {eqs, solutions}
+              peel_leaf(var, id2, eqs, solutions)
 
             _ ->
               {eqs, solutions}
@@ -380,6 +377,10 @@ defmodule Day07 do
       %{} ->
         {eqs, solutions}
     end
+  end
+
+  defp get_vars(terms) do
+    Enum.map(terms, &elem(&1, 1))
   end
 
   defp mul_terms(terms, n) do
