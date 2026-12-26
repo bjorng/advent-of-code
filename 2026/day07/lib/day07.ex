@@ -71,17 +71,14 @@ defmodule Day07 do
   end
 
   defp solve(equations, root) do
-    vars = init_vars(equations)
-
     solutions = %{}
-    state = {equations, vars, solutions}
 
-    {_eqs, _vars, solutions} =
+    {_eqs, solutions} =
       fixpoint(
-        fn {eqs, vars, solutions} ->
-          solve(eqs, vars, solutions)
+        fn {eqs, solutions} ->
+          do_solve(eqs, solutions)
         end,
-        state
+        {equations, solutions}
       )
 
     solutions = fixpoint(&back_subst/1, solutions)
@@ -89,26 +86,26 @@ defmodule Day07 do
     get_solution(solutions, root)
   end
 
-  defp solve(eqs, vars, solutions) do
-    {eqs, vars, solutions} =
+  defp do_solve(eqs, solutions) do
+    {eqs, solutions} =
       fixpoint(
-        fn {eqs, vars, solutions} ->
-          {eqs, vars, solutions} = peel_unit(eqs, vars, solutions)
-          peel_leaves(eqs, vars, solutions)
+        fn {eqs, solutions} ->
+          {eqs, solutions} = peel_unit(eqs, solutions)
+          peel_leaves(eqs, solutions)
         end,
-        {eqs, vars, solutions}
+        {eqs, solutions}
       )
 
+    vars = init_vars(eqs)
     case choose_pivot(vars, eqs) do
       nil ->
-        {eqs, vars, solutions}
+        {eqs, solutions}
 
       {var, eq_id} ->
         eq = Map.get(eqs, eq_id)
         {subst, eqs} = subst_pivot(eqs, var, eq)
-        vars = init_vars(eqs)
         solutions = Map.put(solutions, var, subst)
-        {eqs, vars, solutions}
+        {eqs, solutions}
     end
   end
 
@@ -236,17 +233,16 @@ defmodule Day07 do
     end
   end
 
-  defp peel_unit(eqs, vars, solutions) do
-    state = {eqs, vars, solutions}
+  defp peel_unit(eqs, solutions) do
+    state = {eqs, solutions}
 
-    Enum.reduce(eqs, state, fn {_, eq}, {eqs, _vars, solutions} = state ->
+    Enum.reduce(eqs, state, fn {_, eq}, {eqs, solutions} = state ->
       case eq do
         {[{_, var}], _value} ->
           {subst, eqs} = subst_pivot(eqs, var, eq)
           solutions = Map.put(solutions, var, subst)
-          vars = init_vars(eqs)
 
-          {eqs, vars, solutions}
+          {eqs, solutions}
 
         _ ->
           state
@@ -304,33 +300,28 @@ defmodule Day07 do
     end)
   end
 
-  defp peel_leaves(eqs, vars, solutions) do
-    state = {eqs, vars, solutions}
-
+  defp peel_leaves(eqs, solutions) do
     vars = init_vars(eqs)
+    state = {eqs, solutions}
 
     vars
     |> Enum.sort_by(&length(elem(&1, 1)))
-    |> Enum.reduce_while(state, fn {var, eq_ids}, {eqs, vars, solutions} = state ->
+    |> Enum.reduce_while(state, fn {var, eq_ids}, {eqs, solutions} = state ->
       case eq_ids do
         [eq_id] ->
           if is_map_key(eqs, eq_id) do
             {eqs, solutions} = peel_leaf(var, eq_id, eqs, solutions)
-            vars = init_vars(eqs)
-            state = {eqs, vars, solutions}
-            {:halt, state}
+            {:halt, {eqs, solutions}}
           else
             {:cont, state}
           end
 
         [id1, id2] ->
-          {eqs, vars, solutions} = sub_equations(eqs, vars, solutions, var, id1, id2)
-          {:cont, {eqs, vars, solutions}}
+          {eqs, _vars, solutions} = sub_equations(eqs, vars, solutions, var, id1, id2)
+          {:cont, {eqs, solutions}}
 
         [_ | _] ->
-          vars = init_vars(eqs)
-          state = {eqs, vars, solutions}
-          {:halt, state}
+          {:halt, {eqs, solutions}}
       end
     end)
   end
