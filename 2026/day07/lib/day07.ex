@@ -58,10 +58,9 @@ defmodule Day07 do
       make_equations(input)
       |> tap(&check_equations/1)
       |> Enum.with_index()
-      |> Enum.map(fn {eq, index} ->
+      |> Enum.into(%{}, fn {eq, index} ->
         {index, eq}
       end)
-      |> Map.new()
 
     solve(equations, "X")
   end
