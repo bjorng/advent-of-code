@@ -259,17 +259,11 @@ defmodule Day07 do
   end
 
   defp subst_pivot(eqs, var, {terms, value}) do
-    {{n, var}, terms} = List.keytake(terms, var, 1)
-
-    if n < 0 do
-      value = neg(value)
-      eqs = subst(eqs, {-n, var}, terms, value)
-      {{{-n, var}, terms, value}, eqs}
-    else
-      terms = Enum.map(terms, fn {n, term} -> {-n, term} end)
-      eqs = subst(eqs, {n, var}, terms, value)
-      {{{n, var}, terms, value}, eqs}
-    end
+    {term, terms} = List.keytake(terms, var, 1)
+    terms = mul_terms(terms, -1)
+    eqs = subst(eqs, term, terms, value)
+    subst = normalize({term, terms, value})
+    {subst, eqs}
   end
 
   defp subst(eqs, {subst_n, var}, subst_terms, subst_value) do
