@@ -249,7 +249,6 @@ defmodule Day07 do
         {[{_, var}], _value} ->
           {subst, eqs} = subst_pivot(eqs, var, eq)
           solutions = Map.put(solutions, var, subst)
-
           {eqs, solutions}
 
         _ ->
@@ -278,7 +277,8 @@ defmodule Day07 do
 
           case normalize({terms, value}) do
             {[], value} ->
-              {0, 0} = value    # Assertion
+              # Assertion
+              {0, 0} = value
               Map.delete(eqs, eq_id)
 
             {terms, value} ->
@@ -317,14 +317,7 @@ defmodule Day07 do
     {terms, value} = Map.fetch!(eqs, eq_id)
     {{n, ^var}, terms} = List.keytake(terms, var, 1)
 
-    solution =
-      if n < 0 do
-        {{-n, var}, terms, neg(value)}
-      else
-        terms = mul_terms(terms, -1)
-        {{n, var}, terms, value}
-      end
-
+    solution = normalize({{-n, var}, terms, neg(value)})
     solutions = Map.put(solutions, var, solution)
     eqs = Map.delete(eqs, eq_id)
 
