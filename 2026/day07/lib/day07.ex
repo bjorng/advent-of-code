@@ -119,10 +119,9 @@ defmodule Day07 do
   end
 
   defp back_subst(solutions) do
-    Enum.map(solutions, fn {var, _} ->
+    Enum.into(%{}, solutions, fn {var, _} ->
       {var, do_get_solution(solutions, var)}
     end)
-    |> Map.new()
   end
 
   defp get_solution(solutions, var) do
