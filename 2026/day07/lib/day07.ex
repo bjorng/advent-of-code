@@ -97,6 +97,7 @@ defmodule Day07 do
       )
 
     vars = init_vars(eqs)
+
     case choose_pivot(vars, eqs) do
       nil ->
         {eqs, solutions}
