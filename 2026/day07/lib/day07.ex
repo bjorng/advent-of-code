@@ -205,7 +205,14 @@ defmodule Day07 do
       else
         terms = Enum.map(terms, fn {n, v} -> {div(n, gcd), v} end)
         value = {div(x, gcd), div(y, gcd)}
-        {{div(n0, gcd), var}, terms, value}
+
+        case div(n0, gcd) do
+          n when n < 0 ->
+            {{-n, var}, mul_terms(terms, -1), neg(value)}
+
+          n ->
+            {{n, var}, terms, value}
+        end
       end
     end)
   end
@@ -252,9 +259,7 @@ defmodule Day07 do
   end
 
   defp subst_pivot(eqs, var, {terms, value}) do
-    {n, var} = List.keyfind(terms, var, 1)
-
-    terms = List.keydelete(terms, var, 1)
+    {{n, var}, terms} = List.keytake(terms, var, 1)
 
     if n < 0 do
       value = neg(value)
