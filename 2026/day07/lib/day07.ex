@@ -268,33 +268,30 @@ defmodule Day07 do
 
   defp subst(eqs, {subst_n, var}, subst_terms, subst_value) do
     Enum.reduce(eqs, eqs, fn {eq_id, {terms, value}}, eqs ->
-      case List.keyfind(terms, var, 1) do
+      case List.keytake(terms, var, 1) do
         nil ->
           eqs
 
-        {n, ^var} ->
-          case List.keydelete(terms, var, 1) do
-            [] ->
+        {{_, ^var}, []} ->
+          Map.delete(eqs, eq_id)
+
+        {{n, ^var}, terms} ->
+          subst_terms = for {n1, var} <- subst_terms, do: {n * n1, var}
+          terms = for {n1, var} <- terms, do: {subst_n * n1, var}
+          terms = subst_terms ++ terms
+
+          subst_value = mul(n, subst_value)
+
+          value = mul(subst_n, value)
+          value = sub(value, subst_value)
+
+          case normalize({terms, value}) do
+            {[], value} ->
+              {0, 0} = value
               Map.delete(eqs, eq_id)
 
-            terms ->
-              subst_terms = for {n1, var} <- subst_terms, do: {n * n1, var}
-              terms = for {n1, var} <- terms, do: {subst_n * n1, var}
-              terms = subst_terms ++ terms
-
-              subst_value = mul(n, subst_value)
-
-              value = mul(subst_n, value)
-              value = sub(value, subst_value)
-
-              case normalize({terms, value}) do
-                {[], value} ->
-                  {0, 0} = value
-                  Map.delete(eqs, eq_id)
-
-                {terms, value} ->
-                  Map.put(eqs, eq_id, {terms, value})
-              end
+            {terms, value} ->
+              Map.put(eqs, eq_id, {terms, value})
           end
       end
     end)
