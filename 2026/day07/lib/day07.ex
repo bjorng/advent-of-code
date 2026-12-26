@@ -158,8 +158,7 @@ defmodule Day07 do
             end
           )
           |> then(fn {terms, value} ->
-            {{n0 * product, var}, terms, value}
-            |> normalize
+            normalize({{n0 * product, var}, terms, value})
           end)
         end)
 
