@@ -301,10 +301,9 @@ defmodule Day07 do
   end
 
   defp peel_leaves(eqs, solutions) do
-    vars = init_vars(eqs)
     state = {eqs, solutions}
 
-    vars
+    init_vars(eqs)
     |> Enum.sort_by(&length(elem(&1, 1)))
     |> Enum.reduce_while(state, fn {var, eq_ids}, {eqs, solutions} = state ->
       case eq_ids do
